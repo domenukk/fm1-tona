@@ -691,4 +691,85 @@ mod tests {
             sys.render_block_q23(&mut block);
         }
     }
+
+    #[test]
+    fn all_screen_controls_and_key_release_hygiene() {
+        let mut sys = TonaSystem::new_boxed();
+
+        // 1. GLO+SAVE enters Save then triggers load_req on active save_slot
+        sys.state.save_slot = 1;
+        sys.on_button(Btn::Glo, true, 10);
+        sys.on_button(Btn::Save, true, 20);
+        assert_eq!(sys.state.screen, Screen::Save);
+        assert_eq!(sys.state.load_req, None);
+        sys.on_button(Btn::Save, true, 30);
+        assert_eq!(sys.state.load_req, Some(1));
+        sys.on_button(Btn::Glo, false, 40);
+
+        // 2. Euclid black key selects track (matching Seq/Mixer and lit LED)
+        sys.state.screen = Screen::Euclid;
+        sys.state.cur_track = 0;
+        sys.on_key_press(ui::key_of_black(3), 100, 50);
+        assert_eq!(sys.state.cur_track, 3);
+
+        // 3. Mutate white key 3 updates mutate_sel; white key 10 does NOT clear pattern
+        sys.state.screen = Screen::Mutate;
+        sys.state.cur_track = 0;
+        let pat = (sys.state.scene_idx as usize) % NPATTERNS;
+        let active_before: usize = sys.state.steps[0][pat].iter().filter(|s| s.active != 0).count();
+        assert!(active_before > 0);
+        sys.on_key_press(ui::key_of_white(3), 100, 60);
+        assert_eq!(sys.state.mutate_sel, 3);
+        let active_after_rev: usize = sys.state.steps[0][pat].iter().filter(|s| s.active != 0).count();
+        assert_eq!(active_after_rev, active_before, "reverse must preserve hit count");
+        sys.on_key_press(ui::key_of_white(10), 100, 70);
+        let active_after_k10: usize = sys.state.steps[0][pat].iter().filter(|s| s.active != 0).count();
+        assert_eq!(active_after_k10, active_before, "white key 10 must not run CLEAR PAT");
+
+        // 4. Session lights Quick FX white keys 12..16 (dim idle, bright active)
+        sys.state.screen = Screen::Session;
+        sys.state.perf_fx_mask = 0;
+        let leds_idle = ui::compute_led_frame(&sys.state, 100);
+        let qfx_k12 = 1u32 << ui::key_of_white(12);
+        let qfx_k15 = 1u32 << ui::key_of_white(15);
+        assert_ne!(leds_idle.key_dim & qfx_k12, 0);
+        assert_ne!(leds_idle.key_dim & qfx_k15, 0);
+        assert_eq!(leds_idle.key_bright & qfx_k12, 0);
+        sys.on_key_press(ui::key_of_white(12), 100, 110);
+        let leds_active = ui::compute_led_frame(&sys.state, 120);
+        assert_ne!(leds_active.key_bright & qfx_k12, 0);
+        sys.on_key_release(ui::key_of_white(12));
+        assert_eq!(sys.state.perf_fx_mask, 0);
+
+        // 5. Key release on UI control screens never drops a held arp note
+        sys.state.arp.on = true;
+        sys.state.cur_track = 1;
+        let arp_key = ui::key_of_white(0);
+        let arp_note = types::scale_quantize(
+            sys.state.scale_root,
+            sys.state.scale_type,
+            (sys.state.octave * 12 + 29 + arp_key).clamp(24, 108),
+        );
+        for (scr, k) in [
+            (Screen::Seq, arp_key),
+            (Screen::Euclid, arp_key),
+            (Screen::Mixer, arp_key),
+            (Screen::Session, arp_key),
+            (Screen::Song, arp_key),
+            (Screen::Save, arp_key),
+            (Screen::FxRack, arp_key),
+            (Screen::Mutate, arp_key),
+        ] {
+            sys.state.screen = scr;
+            sys.seq.arp_clear();
+            sys.seq.arp_note_on(arp_note);
+            assert!(sys.seq.arp_held_len() > 0);
+            sys.on_key_release(k);
+            assert_eq!(
+                sys.seq.arp_held_len(),
+                1,
+                "releasing control key on {scr:?} must not drop held arp note"
+            );
+        }
+    }
 }

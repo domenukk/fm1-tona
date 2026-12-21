@@ -180,8 +180,13 @@ pub fn handle_button(
                 return;
             }
             Btn::Save => {
-                state.screen = Screen::Save;
-                state.set_toast("LOAD / FACTORY", now_ms);
+                if state.screen == Screen::Save {
+                    state.load_req = Some(state.save_slot);
+                    state.set_toast("LOADING SLOT...", now_ms);
+                } else {
+                    state.screen = Screen::Save;
+                    state.set_toast("SAVE / LOAD", now_ms);
+                }
                 return;
             }
             _ => {}
@@ -934,6 +939,14 @@ pub fn handle_key_press(
                     return;
                 }
             }
+            if let Some(bi) = bk
+                && bi < NTRACKS
+            {
+                state.cur_track = bi as u8;
+                state.edit_page = state.tracks[bi].knob_page;
+                state.set_toast(ENGINE_SHORT[state.tracks[bi].engine as usize], now_ms);
+                return;
+            }
         }
         Screen::Perform => {
             if let Some(wi) = w {
@@ -1039,11 +1052,13 @@ pub fn handle_key_press(
             }
         }
         Screen::Mutate => {
-            if let Some(wi) = w {
-                let op = wi.min(6);
+            if let Some(wi) = w
+                && wi < 7
+            {
+                state.mutate_sel = wi as u8;
                 let tr = state.cur_track as usize;
-                seq.mutate(state, tr, op);
-                state.set_toast(MUTATE_NAMES[op], now_ms);
+                seq.mutate(state, tr, wi);
+                state.set_toast(MUTATE_NAMES[wi], now_ms);
                 return;
             }
         }
@@ -1114,39 +1129,58 @@ pub fn handle_key_release(
     let bk = black_index_of_key(key_idx);
 
     if let Some(wi) = w {
-        if state.screen == Screen::Seq && state.held_step_key == wi as i8 {
-            // Non-destructive hold: only turn off an existing step if no P-lock/note/gate was edited!
-            if state.step_was_active && !state.step_plock_edited {
-                let tr = state.cur_track as usize;
-                let pat = (state.scene_idx as usize) % NPATTERNS;
-                let si = (state.seq_page as usize) * 16 + wi;
-                if si < MAX_STEPS {
-                    state.steps[tr][pat][si].active = 0;
+        if state.screen == Screen::Seq {
+            if state.held_step_key == wi as i8 {
+                // Non-destructive hold: only turn off an existing step if no P-lock/note/gate was edited!
+                if state.step_was_active && !state.step_plock_edited {
+                    let tr = state.cur_track as usize;
+                    let pat = (state.scene_idx as usize) % NPATTERNS;
+                    let si = (state.seq_page as usize) * 16 + wi;
+                    if si < MAX_STEPS {
+                        state.steps[tr][pat][si].active = 0;
+                    }
                 }
+                state.held_step_key = -1;
+                state.step_was_active = false;
+                state.step_plock_edited = false;
             }
-            state.held_step_key = -1;
-            state.step_was_active = false;
-            state.step_plock_edited = false;
             return;
         }
-        if state.screen == Screen::Perform && wi < 12 {
-            state.perf_fx_mask &= !(1 << wi);
+        if state.screen == Screen::Perform {
+            if wi < 12 {
+                state.perf_fx_mask &= !(1 << wi);
+            }
             return;
         }
-        if state.screen == Screen::Session && wi >= 12 {
-            const QUICK_FX: [u32; 4] = [PFX_REP_16, PFX_TAPE_STOP, PFX_HPF_SWEEP, PFX_WASH];
-            state.perf_fx_mask &= !(1 << QUICK_FX[wi - 12]);
+        if state.screen == Screen::Session {
+            if wi >= 12 {
+                const QUICK_FX: [u32; 4] = [PFX_REP_16, PFX_TAPE_STOP, PFX_HPF_SWEEP, PFX_WASH];
+                state.perf_fx_mask &= !(1 << QUICK_FX[wi - 12]);
+            }
+            return;
+        }
+        if matches!(
+            state.screen,
+            Screen::Euclid | Screen::Mixer | Screen::Song | Screen::Save
+        ) || (state.screen == Screen::FxRack && wi < 4)
+            || (state.screen == Screen::Mutate && wi < 7)
+        {
             return;
         }
     }
     if let Some(bi) = bk
-        && state.screen == Screen::Perform
         && bi < NTRACKS
-        && (state.perf_mute_saved & (1 << bi)) != 0
     {
-        state.perf_mute_saved &= !(1 << bi);
-        state.tracks[bi].mute = 0;
-        return;
+        if state.screen == Screen::Perform {
+            if (state.perf_mute_saved & (1 << bi)) != 0 {
+                state.perf_mute_saved &= !(1 << bi);
+                state.tracks[bi].mute = 0;
+            }
+            return;
+        }
+        if matches!(state.screen, Screen::Seq | Screen::Euclid | Screen::Mixer) {
+            return;
+        }
     }
 
     let tr = state.cur_track as usize;
@@ -1338,6 +1372,15 @@ pub fn compute_led_frame(state: &GlobalState, now_ms: u32) -> LedFrame {
             for (i, t) in state.tracks.iter().enumerate() {
                 if t.mute == 0 {
                     f.key_dim |= 1u32 << key_of_white(4 + i);
+                }
+            }
+            const QUICK_FX: [u32; 4] = [PFX_REP_16, PFX_TAPE_STOP, PFX_HPF_SWEEP, PFX_WASH];
+            for (qi, &fx) in QUICK_FX.iter().enumerate() {
+                let bit = 1u32 << key_of_white(12 + qi);
+                if (state.perf_fx_mask & (1 << fx)) != 0 {
+                    f.key_bright |= bit;
+                } else {
+                    f.key_dim |= bit;
                 }
             }
         }

@@ -509,6 +509,11 @@ impl Sequencer {
         self.global_step = self.global_step.wrapping_add(1);
     }
 
+    #[cfg(test)]
+    pub(crate) const fn arp_held_len(&self) -> usize {
+        self.arp_held_len
+    }
+
     pub fn arp_note_on(&mut self, note: u8) {
         if self.arp_held[..self.arp_held_len].contains(&note) {
             return;
