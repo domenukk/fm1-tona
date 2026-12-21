@@ -1,0 +1,7 @@
+/target/
+build/
+vendor/tonband/target/
+vendor/tonband/Cargo.lock
+*.raw
+*.wav
+*.ppm

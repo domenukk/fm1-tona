@@ -1,0 +1,29 @@
+[package]
+name = "tona-fm1"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Pure #![no_std] Rust M-VAVE FM-1 firmware running tona-core via fm1-rticx"
+
+[features]
+default = ["flash-storage"]
+flash-storage = ["fm1/flash-storage"]
+
+[dependencies]
+tona-core = { path = "../tona-core", features = ["mcu-lite"] }
+fm1 = { path = "../../../fm1-rust/fm1", features = ["audio", "async-display"] }
+fm1-audio = { path = "../../../fm1-rust/fm1-audio", default-features = false }
+fm1-controls = { path = "../../../fm1-rust/fm1-controls" }
+fm1-rticx = { path = "../../../fm1-rust/fm1-rticx", features = ["audio", "async-display"] }
+static_cell = "2.1.1"
+embedded-alloc = "0.6.0"
+libm = "0.2"
+tonband = { version = "0.2.2", default-features = false, features = ["embedded-dsp", "mcu-lite", "super-nodes"] }
+
+[target.'cfg(target_os = "none")'.dependencies]
+embedded-hal-async = "1"
+embedded-hal-nb = "1"
+
+[lints]
+workspace = true
