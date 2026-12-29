@@ -1,8 +1,8 @@
 # fm1-tona
 
-A pocket groovebox firmware for the **M-VAVE FM-1**, powered by **tonband**. It ships ready to jam with **"Monkey Business"**, a built-in anti-clipping limiter, expressive velocity + aftertouch keys, and color-coded LEDs—designed from the ground up to need zero touchscreen.
+A cute pocket groovebox firmware for the **M-VAVE FM-1**, powered by **tonband**. It boots straight into a jam (*"Monkey Business"*), never clips, and is drawn for the FM-1's real 1.54" screen: big words, icons and a dancing ape instead of tiny menus.
 
-![fm1-tona Home screen running live on the M-VAVE FM-1](docs/screenshots/home.png)
+![fm1-tona Home screen](docs/screenshots/home.png)
 
 ---
 
@@ -10,44 +10,46 @@ A pocket groovebox firmware for the **M-VAVE FM-1**, powered by **tonband**. It 
 
 | | | |
 | :---: | :---: | :---: |
-| ![Home](docs/screenshots/home.png)<br>**Home** — Mascot, live scope, spectrum & knobs | ![Sequencer](docs/screenshots/seq.png)<br>**Sequencer** — 16-step pattern grid & playhead | ![Mixer](docs/screenshots/mixer.png)<br>**Mixer** — 8-track levels, mute & solo |
-| ![Session](docs/screenshots/session.png)<br>**Session** — Scene launcher & Quick FX keys | ![Perform](docs/screenshots/perform.png)<br>**Perform** — 12 live punch-in DJ effects | ![Master](docs/screenshots/master.png)<br>**Master** — EQ bands, tape warmth & limiter |
+| ![Home](docs/screenshots/home.png)<br>**Home** — the ape dances, 4 knobs | ![Sequencer](docs/screenshots/seq.png)<br>**Sequencer** — 16 steps = 16 white keys | ![Edit OP2](docs/screenshots/edit.png)<br>**Edit** — tabs match the printed black keys |
+| ![Pitch](docs/screenshots/pitch.png)<br>**PIT** — tune, fine, glide, bend | ![Mixer](docs/screenshots/mixer.png)<br>**Mixer** — mute & solo with the keys | ![Perform](docs/screenshots/perform.png)<br>**Perform** — hold a key for an effect |
 
 ---
 
-## Quick Start
+## How to play
 
-1. **Jam right away.** Press **`PLAY`** to launch *"Monkey Business"* (128 BPM). Turn **`MASTER`** for volume—a built-in limiter keeps output clean and stops clipping automatically.
-2. **Pick tracks & play.** Turn **`SELECT`** to jump between tracks 1–8 and play the 27 LED keys (they respond to both how hard you hit and how hard you press). Use **`OCT-`** / **`OCT+`** to shift octaves.
-3. **Shape your sound.** Turn **`KNOB 1–4`** for the controls shown on screen. Press **`EDIT`** to flip between Page A and Page B. Use **`PRESETS`** to browse sounds and **`ALGORITHM`** to swap synth engines.
-4. **Build beats & jam live.**
-   - **`SEQ`** opens the 16-step grid where the white keys toggle steps on and off (lit keys show active steps). Hold any step key while turning **`KNOB 1–4`** to customize just that hit.
-   - **`SEL`** opens the 8-track **Mixer**—white keys 1–8 mute tracks, and 9–16 solo them. Press **`SEL`** again for per-track FX (`BYPASS`, `DUB DLY`, `LO-FI`, `WIDE`).
-   - **`HOME` × 2** opens **Session**—white keys 1–4 switch between *Intro*, *Groove*, *Lift*, and *Drop*, while white keys 13–16 toggle Quick FX (lit bright when active).
-   - **`FX` × 2** opens **Perform**—hold white keys 1–12 for momentary stutter, brake, reverse, filter sweeps, freeze, and wash effects. Black keys 1–8 kill individual tracks.
-5. **Save & reset.** Press **`SAVE`**, turn **`SELECT`** to choose Slot 1 or 2, and press **`SAVE`** again. Hold **`GLO` + `SAVE`** to load the active slot. On the Save screen, white keys 1/2 save, 3/4 load, and 5 resets to *"Monkey Business"*.
+1. **Press `PLAY`.** A song starts. Turn **`MASTER`** for volume.
+2. **Play the keys.** Hit harder for louder, press down for extra wobble. **`OCT-` / `OCT+`** shift up and down.
+3. **Pick a track.** Turn **`SELECT`**, or on the Sequencer, Mixer and Perform screens tap black keys 1–8 (the little `OP1`…`GLO` tags on screen show which key is which track).
+4. **Change the sound.** Turn **`KNOB 1–4`**; the screen shows what each one does. **`PRESETS`** = new sound, **`ALGORITHM`** = new instrument.
+5. **Press `EDIT` for deep editing.** Now the black keys do what is printed on them:
+   - **`OP1`–`OP4`** — the four FM operators (FM tracks): ratio, level, attack, decay.
+   - **`PIT`** — tune, fine tune, glide, pitch-bend range.
+   - **`GLO`** — the instrument's main knobs (tap `EDIT` again for page 2).
+   - **`MONO` / `POLY`** — one smooth gliding voice, or chords. Works on every screen.
+   - Tip: hold **`GLO`** and tap a black key to jump there from anywhere.
+6. **Make a beat.** **`SEQ`** opens the step grid: white keys turn steps on/off. Hold a step and turn a knob to tweak just that hit.
+7. **Jam live.** **`HOME`** again = scenes (Intro / Groove / Lift / Drop). **`FX` × 2** = Perform: hold white keys for stutter, filter sweeps, freeze and more.
+8. **Save.** Press **`SAVE`**, then a white key: 1–2 save, 3–4 load, 5 = back to the demo song.
 
----
+The keys light up to help you: lit steps, active pages, the `MONO`/`POLY` mode and the beat.
 
-## Button Guide
+## Buttons
 
-| Button | Tap | Hold **`GLO`** + Button |
+| Button | Tap | Hold **`GLO`** + button |
 | :--- | :--- | :--- |
-| **`PLAY`** | Play / Stop | Stop All Panic |
-| **`REC`** | Arm live recording | Catch Jam |
-| **`HOME`** | Home → Session → Song | — |
-| **`SEQ`** | Step Sequencer → Euclidean | Euclidean generator |
-| **`ENV`** | Amp Env → Filter Env | — |
-| **`LFO`** | LFO → Macro XY | — |
-| **`FX`** | FX Sends → Perform → Master EQ | Stage Lock toggle |
-| **`SEL`** | Mixer → FX Rack → Scale | — |
-| **`EDIT`** | Flip knob Page A / B | Pattern Mutate |
-| **`ARP`** | Arpeggiator on / off & settings | Hold Fill |
-| **`SAVE`** | Save screen (tap again to save) | Load active slot |
-| **`GLO`** | Global settings (BPM, swing, theme, MIDI) | Shows shift shortcut overlay |
-| **`OCT-` / `OCT+`** | Octave down / up (or page / song step) | Hold both for **2 s**: USB flash mode |
-
-> **Tip:** Black keys 1–8 work as instant track shortcuts on the Sequencer, Euclidean, Mixer, and Perform screens.
+| **`PLAY`** | Play / stop | Stop everything |
+| **`REC`** | Record what you play | Keep the last jam |
+| **`HOME`** | Home → Scenes → Song | — |
+| **`SEQ`** | Steps → Euclid circle | Euclid circle |
+| **`ENV`** | Volume shape → Filter shape | — |
+| **`LFO`** | Wobble → XY pad | — |
+| **`FX`** | FX → Perform → Master | Lock the panel |
+| **`SEL`** | Mixer → Track FX → Scale | — |
+| **`EDIT`** | Edit pages (black keys pick the page) | Mutate pattern |
+| **`ARP`** | Arpeggiator | Drum fill |
+| **`SAVE`** | Save screen | Load |
+| **`GLO`** | Setup (tempo, swing, colors, MIDI) | Shows all shortcuts |
+| **`OCT-` + `OCT+`** | Hold 2 s: update mode | — |
 
 ---
 
@@ -75,6 +77,7 @@ To flash real hardware, hold **`OCT-` + `OCT+`** for 2 seconds to enter USB down
 cargo test -p tona-core
 cargo clippy -p tona-core --all-targets -- -D warnings
 cargo check -p tona-core --features mcu-lite
+cargo run -p tona-core --release --example screens   # every screen -> target/screens/*.ppm
 ```
 
 ### Run in `fm1-live`
@@ -109,13 +112,14 @@ FM1_STRICT=1 FM1_STRICT_LOG=1 FM1_BENCH_KEYS="600:PLAY,660:PLAY^" \
 
 | Metric | Value |
 | :--- | :--- |
-| **Firmware `text` / `data` / `bss`** | `691,514 B` / `0 B` / `454,948 B` |
-| **Flash usage (`flash-storage`)** | `app.bin = 691,484 B`, `assets.bin = 32 B`, **`204,800 B` (`200 KiB`) free** |
-| **Host tests / Clippy / `mcu-lite`** | `tona-core`: **`11/11`** unit tests + `heap_audit`, `0` clippy warnings (`-D warnings`), `mcu-lite` check clean |
-| **6 s `"Monkey Business"` (`fm1-live`)** | **`starved: 0`** · **`steady: 1.51x` real time** · `263,424` frames · `55,205` icache decodes (`913.4M` instrs) · **`37%` idle** |
-| **6 s Audio QA (`check_audio.py`)** | **`AUDIO QA: PASS`** · RMS `-21.92 / -22.36 dBFS` (`-22.14 dBFS` avg) · Peak **`-5.22 dBFS`** · DC **`0.00003`** · Stereo diff `-31.83 dBFS` (`0.02562`) |
-| **20 s interactive torture (`fm1-live`)** | **`starved: 0`** · `881,152` frames · `CPU: 50% / PK: 79%` · `OVRN: 0` · `LIM: SAFE` · **`AUDIO QA: PASS`** (Peak `-1.96 dBFS`) |
+| **Firmware `text` / `data` / `bss`** | `697,686 B` / `0 B` / `454,948 B` |
+| **Flash usage (`flash-storage`)** | ~`682 KiB` app image, **~`192 KiB` free** |
+| **Host tests / Clippy / `mcu-lite`** | `tona-core`: **`13/13`** unit tests (incl. black-key legends → engine params, save v2→v3 compatibility) + `heap_audit`, `0` clippy warnings (`-D warnings`), `mcu-lite` check clean |
+| **6 s `"Monkey Business"` (`fm1-live`)** | **`starved: 0`** · **`steady: 1.48x` real time** · `263,424` frames |
+| **6 s Audio QA (`check_audio.py`)** | **`AUDIO QA: PASS`** · RMS `-21.94 / -22.39 dBFS` (`-22.17 dBFS` avg) · Peak **`-5.22 dBFS`** · DC **`0.00001`** · Stereo diff `-31.90 dBFS` (`0.02541`) |
+| **20 s interactive torture (`fm1-live`)** | Every page + black-key legends (OP2 ratio, PIT tune/glide, MONO/POLY, GLO), live FM notes with glide, Mixer/Perform/Session/LFO/ENV while playing: **`starved: 0`** · `steady: 1.47x` · `881,152` frames · **`AUDIO QA: PASS`** (Peak `-3.61 dBFS`, RMS `-21.93 dBFS`) |
 | **Strict HW audit (`FM1_STRICT=1`, 2.2 s)** | Exit `0` · `0` misaligned accesses · `0` traps · `0` panics |
-| **All 20/20 screens during live `PLAY`** | All 20 `Screen` views + `GLO` Shift Overlay visually inspected in `fm1-live` — **all `starved: 0`** |
+| **Real-size UI check** | All 20 screens + shortcut overlay rendered at native 240×240 (`cargo run -p tona-core --release --example screens`) and checked at device scale; readable text is ≥ 2× font (≥ 14 px ≈ 2.2 mm) |
+| **Black keys in `fm1-live`** | `SEQ` → black key 5 (FM track) → `EDIT` → `OP2` → `KNOB1` shows `RATIO 5X`; `MONO` key → `MONO LEGATO`, key LEDs light the active page + mode |
 
 </details>

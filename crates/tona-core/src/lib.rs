@@ -88,7 +88,11 @@ impl TonaCore {
 
     pub fn apply_input_event(&mut self, ev: InputEvent) {
         match ev {
-            InputEvent::Button { btn, pressed, now_ms } => {
+            InputEvent::Button {
+                btn,
+                pressed,
+                now_ms,
+            } => {
                 ui::handle_button(
                     &mut self.state,
                     &mut self.seq,
@@ -114,7 +118,11 @@ impl TonaCore {
             InputEvent::KeyPressure { key, pressure } => {
                 ui::handle_key_pressure(&mut self.state, &mut self.graph, key, pressure);
             }
-            InputEvent::Encoder { enc, detents, now_ms } => {
+            InputEvent::Encoder {
+                enc,
+                detents,
+                now_ms,
+            } => {
                 ui::handle_encoder(&mut self.state, &mut self.seq, enc, detents, now_ms);
                 let tr = self.state.cur_track as usize;
                 self.state.track_dirty[tr] = true;
@@ -122,18 +130,15 @@ impl TonaCore {
             InputEvent::MidiNoteOn { ch, note, vel } => {
                 if self.state.midi_in_ch == 0 || self.state.midi_in_ch == ch {
                     let tr = self.state.cur_track as usize;
-                    let pad = if matches!(
-                        self.state.tracks[tr].engine,
-                        ENG_SAMPLER | ENG_DRUM_MACHINE
-                    ) {
-                        (note.wrapping_sub(35) % 8) + 1
-                    } else {
-                        0
-                    };
+                    let pad =
+                        if matches!(self.state.tracks[tr].engine, ENG_SAMPLER | ENG_DRUM_MACHINE) {
+                            (note.wrapping_sub(35) % 8) + 1
+                        } else {
+                            0
+                        };
                     self.graph
                         .note_on(&mut self.state.tracks, tr, note, vel, pad);
-                    self.seq
-                        .record_hit_pad(&mut self.state, tr, note, vel, pad);
+                    self.seq.record_hit_pad(&mut self.state, tr, note, vel, pad);
                 }
             }
             InputEvent::MidiNoteOff { ch, note } => {
@@ -262,12 +267,7 @@ impl TonaSystem {
         }
     }
 
-    pub fn apply_spectrum(
-        &mut self,
-        bins: &[u8; SPEC_BANDS],
-        peak: &[u8; SPEC_BANDS],
-        runs: u32,
-    ) {
+    pub fn apply_spectrum(&mut self, bins: &[u8; SPEC_BANDS], peak: &[u8; SPEC_BANDS], runs: u32) {
         self.state.spec_bins.copy_from_slice(bins);
         self.state.spec_peak.copy_from_slice(peak);
         self.state.hwfft_runs = runs;
@@ -343,8 +343,13 @@ mod tests {
                 track.mute = if i == tr { 0 } else { 1 };
             }
             let note = if tr == 0 || tr == 2 { 36 } else { 60 };
-            sys.graph
-                .note_on(&mut sys.state.tracks, tr, note, 112, if tr == 0 { 1 } else { 0 });
+            sys.graph.note_on(
+                &mut sys.state.tracks,
+                tr,
+                note,
+                112,
+                if tr == 0 { 1 } else { 0 },
+            );
 
             let mut max_abs = 0i32;
             for _ in 0..32 {
@@ -394,8 +399,14 @@ mod tests {
         let stereo_diff = (sum_diff_sq / n).sqrt();
         let dc = (sum_l / n).abs();
 
-        assert!(rms_l > 0.02 && rms_r > 0.02, "mix too quiet: rms=({rms_l}, {rms_r})");
-        assert!(peak < 8_110_000, "limiter failed to hold -0.3 dBFS ceiling: peak={peak}");
+        assert!(
+            rms_l > 0.02 && rms_r > 0.02,
+            "mix too quiet: rms=({rms_l}, {rms_r})"
+        );
+        assert!(
+            peak < 8_110_000,
+            "limiter failed to hold -0.3 dBFS ceiling: peak={peak}"
+        );
         assert!(stereo_diff > 0.002, "mix is mono: diff={stereo_diff}");
         assert!(dc < 0.01, "excessive DC offset: dc={dc}");
 
@@ -434,7 +445,8 @@ mod tests {
         for b in 0..n_blocks {
             if b % 16 == 0 {
                 for tr in 0..5 {
-                    sys.graph.note_on(&mut sys.state.tracks, tr, 48 + tr as u8 * 7, 127, 1);
+                    sys.graph
+                        .note_on(&mut sys.state.tracks, tr, 48 + tr as u8 * 7, 127, 1);
                 }
             }
             sys.render_block_q23(&mut block);
@@ -446,9 +458,15 @@ mod tests {
         }
         let dc = (sum_l / ((n_blocks * BLOCK_FRAMES) as f64)).abs();
         let max_allowed = (0.97_f32 * 8_388_607.0) as i32;
-        assert!(peak <= max_allowed, "torture test clipped! peak={peak} > {max_allowed}");
+        assert!(
+            peak <= max_allowed,
+            "torture test clipped! peak={peak} > {max_allowed}"
+        );
         assert!(dc < 0.02, "torture test DC offset too high: dc={dc}");
-        assert!(max_gr > 1.0, "expected limiter GR to engage under torture load, got {max_gr}");
+        assert!(
+            max_gr > 1.0,
+            "expected limiter GR to engage under torture load, got {max_gr}"
+        );
     }
 
     #[test]
@@ -477,7 +495,10 @@ mod tests {
                 arp_peak = arp_peak.max(l.abs()).max(r.abs());
             }
         }
-        assert!(arp_peak > 5_000, "stopped-transport ARP_CHORD stayed silent");
+        assert!(
+            arp_peak > 5_000,
+            "stopped-transport ARP_CHORD stayed silent"
+        );
         sys.on_key_release(7);
         sys.on_key_release(11);
         sys.state.arp.on = false;
@@ -609,7 +630,10 @@ mod tests {
 
         let mut dirty_first = 0;
         for y in (0..SCREEN_H).step_by(8) {
-            if sys.gfx.encode_strip_if_dirty(y, sys.state.palette, &mut strip) {
+            if sys
+                .gfx
+                .encode_strip_if_dirty(y, sys.state.palette, &mut strip)
+            {
                 dirty_first += 1;
             }
         }
@@ -617,7 +641,10 @@ mod tests {
 
         let mut dirty_second = 0;
         for y in (0..SCREEN_H).step_by(8) {
-            if sys.gfx.encode_strip_if_dirty(y, sys.state.palette, &mut strip) {
+            if sys
+                .gfx
+                .encode_strip_if_dirty(y, sys.state.palette, &mut strip)
+            {
                 dirty_second += 1;
             }
         }
@@ -651,7 +678,10 @@ mod tests {
                     peak = peak.max(l.abs()).max(r.abs());
                 }
             }
-            assert!(peak > 5_000, "FX chain {chain} produced silence (peak={peak})");
+            assert!(
+                peak > 5_000,
+                "FX chain {chain} produced silence (peak={peak})"
+            );
         }
         sys.on_button(Btn::Sel, true, 100);
         assert_eq!(sys.state.screen, Screen::Mixer);
@@ -716,15 +746,30 @@ mod tests {
         sys.state.screen = Screen::Mutate;
         sys.state.cur_track = 0;
         let pat = (sys.state.scene_idx as usize) % NPATTERNS;
-        let active_before: usize = sys.state.steps[0][pat].iter().filter(|s| s.active != 0).count();
+        let active_before: usize = sys.state.steps[0][pat]
+            .iter()
+            .filter(|s| s.active != 0)
+            .count();
         assert!(active_before > 0);
         sys.on_key_press(ui::key_of_white(3), 100, 60);
         assert_eq!(sys.state.mutate_sel, 3);
-        let active_after_rev: usize = sys.state.steps[0][pat].iter().filter(|s| s.active != 0).count();
-        assert_eq!(active_after_rev, active_before, "reverse must preserve hit count");
+        let active_after_rev: usize = sys.state.steps[0][pat]
+            .iter()
+            .filter(|s| s.active != 0)
+            .count();
+        assert_eq!(
+            active_after_rev, active_before,
+            "reverse must preserve hit count"
+        );
         sys.on_key_press(ui::key_of_white(10), 100, 70);
-        let active_after_k10: usize = sys.state.steps[0][pat].iter().filter(|s| s.active != 0).count();
-        assert_eq!(active_after_k10, active_before, "white key 10 must not run CLEAR PAT");
+        let active_after_k10: usize = sys.state.steps[0][pat]
+            .iter()
+            .filter(|s| s.active != 0)
+            .count();
+        assert_eq!(
+            active_after_k10, active_before,
+            "white key 10 must not run CLEAR PAT"
+        );
 
         // 4. Session lights Quick FX white keys 12..16 (dim idle, bright active)
         sys.state.screen = Screen::Session;
@@ -771,5 +816,130 @@ mod tests {
                 "releasing control key on {scr:?} must not drop held arp note"
             );
         }
+    }
+
+    #[test]
+    fn printed_black_key_legends_drive_real_features() {
+        use tonband::graph::GraphNode;
+        let ctrl = |n: &dyn GraphNode, name: &str| match n.get_parameter(name) {
+            Some(tonband::DataValue::Control(v)) => v,
+            other => panic!("{name}: {other:?}"),
+        };
+        let mut sys = TonaSystem::new_boxed();
+        let fm = 4;
+        sys.state.tracks[fm] = TrackParams::new(ENG_FM_SYNTH);
+        sys.state.cur_track = fm as u8;
+        sys.state.screen = Screen::Edit;
+
+        // EDIT + OP2 key opens the OP2 page; KNOB1 steps the ratio and reaches the FM node.
+        let op2 = ui::key_of_black(1);
+        sys.on_key_press(op2, 100, 10);
+        assert_eq!(sys.state.edit_sec, EditSection::Op2);
+        assert_eq!(sys.seq.arp_held_len(), 0, "legend keys never play notes");
+        sys.on_key_release(op2);
+        let before = fm_ratio_of(sys.state.tracks[fm].fm_op(1, OpParam::Ratio));
+        sys.on_encoder(Enc::Knob1, 2, 20);
+        let after = fm_ratio_of(sys.state.tracks[fm].fm_op(1, OpParam::Ratio));
+        assert!(after > before, "ratio {before} -> {after}");
+        sys.graph
+            .sync_track_params_with_math(&sys.state.tracks[fm], fm, &sys.math);
+        assert!((ctrl(sys.graph.fm_synth.as_ref(), "op2_ratio") - after).abs() < 1e-4);
+
+        // OP level on OP2 is the same storage as the GLO macro (no hidden duplicate state).
+        sys.on_encoder(Enc::Knob2, 3, 30);
+        assert_eq!(
+            sys.state.tracks[fm].fm_op(1, OpParam::Level),
+            sys.state.tracks[fm].eng_p[0]
+        );
+
+        // PIT page: tune + glide reach the engine.
+        sys.on_key_press(ui::key_of_black(6), 100, 40);
+        sys.on_key_release(ui::key_of_black(6));
+        assert_eq!(sys.state.edit_sec, EditSection::Pitch);
+        sys.on_encoder(Enc::Knob1, 5, 50);
+        sys.on_encoder(Enc::Knob3, 8, 60);
+        assert_eq!(sys.state.tracks[fm].tune_semi, 5);
+        assert!(sys.state.tracks[fm].glide > 0.0);
+        sys.graph
+            .sync_track_params_with_math(&sys.state.tracks[fm], fm, &sys.math);
+        assert!(ctrl(sys.graph.fm_synth.as_ref(), "glide") > 0.0);
+        assert!((ctrl(sys.graph.fm_synth.as_ref(), "pitch") - 5.0).abs() < 0.01);
+
+        // MONO / POLY keys set legato; LED shows the mode.
+        sys.on_key_press(ui::key_of_black(BLACK_MONO), 100, 70);
+        sys.on_key_release(ui::key_of_black(BLACK_MONO));
+        assert_eq!(sys.state.tracks[fm].mono, 1);
+        let leds = ui::compute_led_frame(&sys.state, 80);
+        assert_ne!(leds.key_bright & (1 << ui::key_of_black(BLACK_MONO)), 0);
+        assert_ne!(
+            leds.key_bright & (1 << ui::key_of_black(6)),
+            0,
+            "active section lit"
+        );
+        sys.graph
+            .sync_track_params_with_math(&sys.state.tracks[fm], fm, &sys.math);
+        assert!(ctrl(sys.graph.fm_synth.as_ref(), "legato") > 0.5);
+        sys.on_key_press(ui::key_of_black(BLACK_POLY), 100, 90);
+        sys.on_key_release(ui::key_of_black(BLACK_POLY));
+        assert_eq!(sys.state.tracks[fm].mono, 0);
+
+        // OP pages are refused on non-FM tracks; drum kits stay poly.
+        sys.state.tracks[0] = TrackParams::new(ENG_DRUM_MACHINE);
+        sys.state.cur_track = 0;
+        sys.state.edit_sec = EditSection::Global;
+        sys.on_key_press(ui::key_of_black(0), 100, 100);
+        sys.on_key_release(ui::key_of_black(0));
+        assert_eq!(sys.state.edit_sec, EditSection::Global);
+        sys.on_key_press(ui::key_of_black(BLACK_MONO), 100, 110);
+        sys.on_key_release(ui::key_of_black(BLACK_MONO));
+        assert_eq!(sys.state.tracks[0].mono, 0);
+
+        // GLO held + PIT from the Seq screen jumps straight into EDIT/PIT.
+        sys.state.cur_track = fm as u8;
+        sys.state.screen = Screen::Seq;
+        sys.on_button(Btn::Glo, true, 120);
+        sys.on_key_press(ui::key_of_black(6), 100, 130);
+        sys.on_key_release(ui::key_of_black(6));
+        sys.on_button(Btn::Glo, false, 140);
+        assert_eq!(sys.state.screen, Screen::Edit);
+        assert_eq!(sys.state.edit_sec, EditSection::Pitch);
+        // EDIT returns to GLO first.
+        sys.on_button(Btn::Edit, true, 150);
+        assert_eq!(sys.state.edit_sec, EditSection::Global);
+    }
+
+    #[test]
+    fn persist_v3_round_trip_and_v2_compat() {
+        let mut sys = TonaSystem::new_boxed();
+        sys.state.tracks[4].mono = 1;
+        sys.state.tracks[4].tune_semi = -7;
+        sys.state.tracks[4].fine_cents = 12;
+        sys.state.tracks[4].bend_range = 7;
+        sys.state.tracks[4].glide = 0.5;
+        sys.state.tracks[4].fm_op[2][0] = fm_ratio_norm(9);
+        let mut buf = [0u8; persist::MAX_SAVE_LEN];
+        let n = persist::encode_project(&sys.state, &mut buf).expect("fits");
+        let mut loaded = GlobalState::new();
+        assert!(persist::decode_project(&buf[..n], &mut loaded));
+        let t = &loaded.tracks[4];
+        assert_eq!(
+            (t.mono, t.tune_semi, t.fine_cents, t.bend_range),
+            (1, -7, 12, 7)
+        );
+        assert!((t.glide - 0.5).abs() < 0.01);
+        assert_eq!(fm_ratio_of(t.fm_op[2][0]), FM_RATIOS[9]);
+
+        // Projects saved by older firmware (v2) still load, with defaults for the new pages.
+        let mut v2 = [0u8; persist::MAX_SAVE_LEN];
+        let n2 = persist::encode_project_v2(&sys.state, &mut v2).expect("fits");
+        assert!(n2 < n);
+        let mut old = GlobalState::new();
+        old.tracks[4].mono = 1;
+        assert!(persist::decode_project(&v2[..n2], &mut old));
+        assert_eq!(
+            old.tracks[4].mono, 0,
+            "v2 projects load with default voice mode"
+        );
+        assert_eq!(old.bpm, sys.state.bpm);
     }
 }

@@ -188,7 +188,10 @@ impl PerformFxNode {
     fn read_ring_i16(&self, idx: usize) -> (f32, f32) {
         let base = (idx & PFX_RING_MASK) * 2;
         const INV_I16: f32 = 1.0 / 32767.0;
-        (self.ring[base] as f32 * INV_I16, self.ring[base + 1] as f32 * INV_I16)
+        (
+            self.ring[base] as f32 * INV_I16,
+            self.ring[base + 1] as f32 * INV_I16,
+        )
     }
 
     #[inline]
@@ -225,7 +228,8 @@ impl PerformFxNode {
     pub fn process_stereo_in_place(&mut self, left: &mut [f32], right: &mut [f32]) {
         let m = self.mask;
         let just_on = m & !self.prev_mask;
-        let stutter_bits = (1 << PFX_REP_8) | (1 << PFX_REP_16) | (1 << PFX_REP_32) | (1 << PFX_FREEZE);
+        let stutter_bits =
+            (1 << PFX_REP_8) | (1 << PFX_REP_16) | (1 << PFX_REP_32) | (1 << PFX_FREEZE);
         let stut_on = (m & stutter_bits) != 0;
         let tape_on = (m & (1 << PFX_TAPE_STOP)) != 0;
         let rev_on = (m & (1 << PFX_REVERSE)) != 0;
@@ -244,7 +248,8 @@ impl PerformFxNode {
             } else {
                 2.0
             };
-            self.stut_len = ((spb / div) as usize).clamp(PFX_XFADE_FRAMES * 2, PFX_RING_FRAMES - 128);
+            self.stut_len =
+                ((spb / div) as usize).clamp(PFX_XFADE_FRAMES * 2, PFX_RING_FRAMES - 128);
             self.stut_anchor = self.write_idx.wrapping_sub(self.stut_len) & PFX_RING_MASK;
             self.stut_read = 0;
         }
@@ -344,13 +349,21 @@ impl PerformFxNode {
                     self.crush_hold[0] = ((ol * STEPS) as i32) as f32 / STEPS;
                     self.crush_hold[1] = ((or * STEPS) as i32) as f32 / STEPS;
                 }
-                self.crush_cnt = if self.crush_cnt >= 5 { 0 } else { self.crush_cnt + 1 };
+                self.crush_cnt = if self.crush_cnt >= 5 {
+                    0
+                } else {
+                    self.crush_cnt + 1
+                };
                 ol = self.crush_hold[0];
                 or = self.crush_hold[1];
             }
 
             if gate_on {
-                let target = if self.gate_cnt < (gate_period / 2) { 1.0 } else { 0.0 };
+                let target = if self.gate_cnt < (gate_period / 2) {
+                    1.0
+                } else {
+                    0.0
+                };
                 self.gate_env += (target - self.gate_env) * 0.06;
                 ol *= self.gate_env;
                 or *= self.gate_env;
@@ -853,8 +866,16 @@ impl MasterLimiterNode {
         let mut min_g = 1.0_f32;
         for i in 0..n {
             // 1. Finite guard + makeup gain + always-on 20 Hz DC blocker
-            let xl = if left[i].is_finite() { left[i] * gain_in } else { 0.0 };
-            let xr = if right[i].is_finite() { right[i] * gain_in } else { 0.0 };
+            let xl = if left[i].is_finite() {
+                left[i] * gain_in
+            } else {
+                0.0
+            };
+            let xr = if right[i].is_finite() {
+                right[i] * gain_in
+            } else {
+                0.0
+            };
             let yl = xl - self.dc_x_l + DC_R * self.dc_y_l;
             let yr = xr - self.dc_x_r + DC_R * self.dc_y_r;
             self.dc_x_l = xl;
@@ -924,7 +945,8 @@ impl MasterLimiterNode {
                 if a <= soft_knee {
                     s
                 } else {
-                    let y = soft_knee + soft_span * crate::math::tanh_fast((a - soft_knee) * inv_span);
+                    let y =
+                        soft_knee + soft_span * crate::math::tanh_fast((a - soft_knee) * inv_span);
                     let clamped = y.min(LIM_HARD_CEIL);
                     if s < 0.0 { -clamped } else { clamped }
                 }
@@ -1279,11 +1301,8 @@ impl TonaGraph {
             max_active_samples: if cfg!(target_os = "none") { 4 } else { 32 },
             output_mode: DrumOutputMode::MixOnly,
         }));
-        let mut basic_synth = Box::new(SynthNode::new(if cfg!(target_os = "none") {
-            1
-        } else {
-            2
-        }));
+        let mut basic_synth =
+            Box::new(SynthNode::new(if cfg!(target_os = "none") { 1 } else { 2 }));
         let mut fm_synth = Box::new(FmSynthNode::new(1));
 
         let mut fx_crush = Box::new(BitcrusherNode::default());
@@ -1431,7 +1450,14 @@ impl TonaGraph {
         // PolySynth (T1): velvety Juno/Rhodes pad (cutoff = 8.2 kHz on FM-1 / 9 kHz host, sustain = 0.84)
         for (p, v) in [
             ("waveform", 0.0_f32),
-            ("cutoff", if cfg!(target_os = "none") { 8_200.0 } else { 9_000.0 }),
+            (
+                "cutoff",
+                if cfg!(target_os = "none") {
+                    8_200.0
+                } else {
+                    9_000.0
+                },
+            ),
             ("resonance", 0.05),
             ("attack", 0.040),
             ("decay", 1.15),
@@ -1471,9 +1497,15 @@ impl TonaGraph {
             ("op2_level", 0.28),
             ("op3_level", 0.08),
             ("op1_attack", 0.006),
-            ("op1_decay", if cfg!(target_os = "none") { 0.36 } else { 0.55 }),
+            (
+                "op1_decay",
+                if cfg!(target_os = "none") { 0.36 } else { 0.55 },
+            ),
             ("op1_sustain", 0.18),
-            ("op1_release", if cfg!(target_os = "none") { 0.12 } else { 0.28 }),
+            (
+                "op1_release",
+                if cfg!(target_os = "none") { 0.12 } else { 0.28 },
+            ),
             ("op2_decay", 0.22),
             ("op2_sustain", 0.05),
             ("fm_depth", 0.26),
@@ -1529,21 +1561,28 @@ impl TonaGraph {
 
     /// Compute combined per-track modulation offsets `(cut_off, res_off, timbre_off, pitch_semi)`
     /// from LFO, Macro XY, Aftertouch, Pitch Bend, and CC1 Mod Wheel.
-    fn eval_track_mod(&self, tr: usize, t: &TrackParams, math: &MathTables) -> (f32, f32, f32, f32) {
+    fn eval_track_mod(
+        &self,
+        tr: usize,
+        t: &TrackParams,
+        math: &MathTables,
+    ) -> (f32, f32, f32, f32) {
         let mut cut = 0.0_f32;
         let mut res = 0.0_f32;
         let mut timbre = 0.0_f32;
-        let mut pitch = self.pitch_bend[tr] * 2.0;
+        let mut pitch =
+            self.pitch_bend[tr] * f32::from(t.bend_range.clamp(1, 12)) + t.pitch_offset_semi();
 
-        let apply = |tgt: u8, amt: f32, cut: &mut f32, res: &mut f32, timbre: &mut f32, pitch: &mut f32| {
-            match tgt {
-                MOD_CUTOFF => *cut += amt,
-                MOD_PITCH => *pitch += amt * 12.0,
-                MOD_TIMBRE => *timbre += amt,
-                MOD_RES => *res += amt * 0.65,
-                _ => {}
-            }
-        };
+        let apply =
+            |tgt: u8, amt: f32, cut: &mut f32, res: &mut f32, timbre: &mut f32, pitch: &mut f32| {
+                match tgt {
+                    MOD_CUTOFF => *cut += amt,
+                    MOD_PITCH => *pitch += amt * 12.0,
+                    MOD_TIMBRE => *timbre += amt,
+                    MOD_RES => *res += amt * 0.65,
+                    _ => {}
+                }
+            };
 
         if t.lfo_depth > 0.005 {
             let p = self.lfo_phase[tr];
@@ -1566,16 +1605,37 @@ impl TonaGraph {
                 LFO_SAW => p * 2.0 - 1.0,
                 _ => self.lfo_sh[tr],
             };
-            apply(t.lfo_target, lfo_v * t.lfo_depth * 0.45, &mut cut, &mut res, &mut timbre, &mut pitch);
+            apply(
+                t.lfo_target,
+                lfo_v * t.lfo_depth * 0.45,
+                &mut cut,
+                &mut res,
+                &mut timbre,
+                &mut pitch,
+            );
         }
 
         let mx = (t.macro_x - 0.5) * 2.0;
         let my = (t.macro_y - 0.5) * 2.0;
         if absf(mx) > 0.01 {
-            apply(t.macro_x_tgt, mx * 0.42, &mut cut, &mut res, &mut timbre, &mut pitch);
+            apply(
+                t.macro_x_tgt,
+                mx * 0.42,
+                &mut cut,
+                &mut res,
+                &mut timbre,
+                &mut pitch,
+            );
         }
         if absf(my) > 0.01 {
-            apply(t.macro_y_tgt, my * 0.42, &mut cut, &mut res, &mut timbre, &mut pitch);
+            apply(
+                t.macro_y_tgt,
+                my * 0.42,
+                &mut cut,
+                &mut res,
+                &mut timbre,
+                &mut pitch,
+            );
         }
 
         let at = (t.aftertouch as f32) * (1.0 / 127.0);
@@ -1630,8 +1690,20 @@ impl TonaGraph {
                 self.lfo_phase[tr] = next;
                 let lfo_v = match t.lfo_shape {
                     LFO_SINE => math.sin01(next),
-                    LFO_TRI => if next < 0.5 { next * 4.0 - 1.0 } else { 3.0 - next * 4.0 },
-                    LFO_SQR => if next < 0.5 { 1.0 } else { -1.0 },
+                    LFO_TRI => {
+                        if next < 0.5 {
+                            next * 4.0 - 1.0
+                        } else {
+                            3.0 - next * 4.0
+                        }
+                    }
+                    LFO_SQR => {
+                        if next < 0.5 {
+                            1.0
+                        } else {
+                            -1.0
+                        }
+                    }
                     LFO_SAW => next * 2.0 - 1.0,
                     _ => self.lfo_sh[tr],
                 };
@@ -1696,7 +1768,15 @@ impl TonaGraph {
                 set_ctrl(n, "fade_out_frames", 128.0 + p[4] * 3500.0);
                 set_ctrl(n, "vel_to_cutoff_st", (p[5] + timbre_off) * 24.0);
                 set_ctrl(n, "loop_mode", if p[7] > 0.6 { 1.0 } else { 0.0 });
-                set_ctrl(n, "reverse_one_shot", if t.engine == ENG_GRANULAR && p[1] > 0.7 { 1.0 } else { 0.0 });
+                set_ctrl(
+                    n,
+                    "reverse_one_shot",
+                    if t.engine == ENG_GRANULAR && p[1] > 0.7 {
+                        1.0
+                    } else {
+                        0.0
+                    },
+                );
             }
             1 => {
                 // PolySynthNode: waveform, spread, cutoff, res, unison(capped on FM-1), detune, tine_mix, fenv
@@ -1714,19 +1794,29 @@ impl TonaGraph {
                         clampf(p[4], 0.0, 1.0)
                     },
                 );
-                set_ctrl(n, "detune", clampf(p[5] * 0.5 + timbre_off * 0.15, 0.0, 1.0));
+                set_ctrl(
+                    n,
+                    "detune",
+                    clampf(p[5] * 0.5 + timbre_off * 0.15, 0.0, 1.0),
+                );
                 set_ctrl(n, "tine_mix", clampf(p[6] + timbre_off * 0.3, 0.0, 1.0));
                 set_ctrl(n, "filter_type", f32::from(t.filter_type % 4));
                 set_ctrl(n, "filter_attack", fatk);
                 set_ctrl(n, "filter_decay", fdec);
                 set_ctrl(n, "filter_sustain", fsus);
                 set_ctrl(n, "filter_release", frel);
-                set_ctrl(n, "filter_env_amount", clampf(t.flt_depth + (p[7] - 0.5) * 0.4, -1.0, 1.0));
+                set_ctrl(
+                    n,
+                    "filter_env_amount",
+                    clampf(t.flt_depth + (p[7] - 0.5) * 0.4, -1.0, 1.0),
+                );
                 set_ctrl(n, "attack", atk);
                 set_ctrl(n, "decay", dec);
                 set_ctrl(n, "sustain", sus);
                 set_ctrl(n, "release", rel);
                 set_ctrl(n, "pitch", pitch_semi);
+                set_ctrl(n, "legato", f32::from(t.mono.min(1)));
+                set_ctrl(n, "glide", clampf(t.glide, 0.0, 1.0));
             }
             2 => {
                 // DrumMachineNode: pitch, decay, tone, brightness, snap, drive, punch, master_tune
@@ -1749,8 +1839,13 @@ impl TonaGraph {
                 set_ctrl(n, "resonance", res);
                 set_ctrl(n, "sub_level", clampf(p[4], 0.0, 1.0));
                 set_ctrl(n, "drive", clampf(p[5] + timbre_off * 0.35, 0.0, 1.0));
-                set_ctrl(n, "glide", p[6] * 0.35);
-                set_ctrl(n, "env_mod", clampf((t.flt_depth.abs() * 1400.0) + p[7] * 1200.0, 0.0, 4000.0));
+                set_ctrl(n, "glide", clampf(p[6] + t.glide, 0.0, 1.0) * 0.35);
+                set_ctrl(n, "legato", f32::from(t.mono.min(1)));
+                set_ctrl(
+                    n,
+                    "env_mod",
+                    clampf((t.flt_depth.abs() * 1400.0) + p[7] * 1200.0, 0.0, 4000.0),
+                );
                 set_ctrl(n, "filter_attack", fatk);
                 set_ctrl(n, "filter_decay", fdec);
                 set_ctrl(n, "filter_sustain", fsus);
@@ -1766,7 +1861,11 @@ impl TonaGraph {
                 let n = self.fm_synth.as_mut();
                 set_ctrl(n, "op2_level", clampf(p[0] + timbre_off * 0.35, 0.0, 1.2));
                 set_ctrl(n, "op3_level", clampf(p[1], 0.0, 1.0));
-                set_ctrl(n, "fm_depth", clampf(p[2] * 1.4 + timbre_off * 0.5, 0.0, 4.0));
+                set_ctrl(
+                    n,
+                    "fm_depth",
+                    clampf(p[2] * 1.4 + timbre_off * 0.5, 0.0, 4.0),
+                );
                 set_ctrl(n, "feedback", clampf(p[3] * 2.5, 0.0, 6.0));
                 set_ctrl(n, "algo", (p[4] * 7.99) as i32 as f32);
                 set_ctrl(n, "op2_decay", 0.03 + p[5] * 1.2);
@@ -1775,10 +1874,41 @@ impl TonaGraph {
                 set_ctrl(n, "op4_level", clampf(p[7], 0.0, 1.0));
                 set_ctrl(n, "mod_env_amount", clampf(t.flt_depth.abs(), 0.0, 1.0));
                 set_ctrl(n, "op1_attack", atk);
-                set_ctrl(n, "op1_decay", if cfg!(target_os = "none") { dec.min(0.65) } else { dec });
+                set_ctrl(
+                    n,
+                    "op1_decay",
+                    if cfg!(target_os = "none") {
+                        dec.min(0.65)
+                    } else {
+                        dec
+                    },
+                );
                 set_ctrl(n, "op1_sustain", sus);
-                set_ctrl(n, "op1_release", if cfg!(target_os = "none") { rel.min(0.28) } else { rel });
+                set_ctrl(
+                    n,
+                    "op1_release",
+                    if cfg!(target_os = "none") {
+                        rel.min(0.28)
+                    } else {
+                        rel
+                    },
+                );
                 set_ctrl(n, "pitch", pitch_semi);
+                set_ctrl(n, "legato", f32::from(t.mono.min(1)));
+                set_ctrl(n, "glide", t.glide * t.glide);
+                // OP1..OP4 pages (printed black-key legends). Shared entries are set above.
+                set_ctrl(n, "op1_ratio", fm_ratio_of(t.fm_op(0, OpParam::Ratio)));
+                set_ctrl(n, "op2_ratio", fm_ratio_of(t.fm_op(1, OpParam::Ratio)));
+                set_ctrl(n, "op3_ratio", fm_ratio_of(t.fm_op(2, OpParam::Ratio)));
+                set_ctrl(n, "op4_ratio", fm_ratio_of(t.fm_op(3, OpParam::Ratio)));
+                set_ctrl(n, "op1_level", clampf(t.fm_op(0, OpParam::Level), 0.0, 1.0));
+                let op_atk = |v: f32| 0.001 + v * v * 1.5;
+                let op_dec = |v: f32| 0.01 + v * v * 3.0;
+                set_ctrl(n, "op2_attack", op_atk(t.fm_op(1, OpParam::Attack)));
+                set_ctrl(n, "op3_attack", op_atk(t.fm_op(2, OpParam::Attack)));
+                set_ctrl(n, "op4_attack", op_atk(t.fm_op(3, OpParam::Attack)));
+                set_ctrl(n, "op3_decay", op_dec(t.fm_op(2, OpParam::Decay)));
+                set_ctrl(n, "op4_decay", op_dec(t.fm_op(3, OpParam::Decay)));
             }
         }
     }
@@ -1853,7 +1983,13 @@ impl TonaGraph {
 
     /// Route real FM-1 hardware polyphonic aftertouch (`0..=127`) into `tonband`
     /// as `MidiEvent::PolyPressure` + track expression target!
-    pub fn set_pressure(&mut self, tracks: &mut [TrackParams; NTRACKS], tr: usize, note: u8, pressure: u8) {
+    pub fn set_pressure(
+        &mut self,
+        tracks: &mut [TrackParams; NTRACKS],
+        tr: usize,
+        note: u8,
+        pressure: u8,
+    ) {
         if tr >= NTRACKS {
             return;
         }
@@ -1878,8 +2014,8 @@ impl TonaGraph {
         }
         let v = (val as f32) * (1.0 / 127.0);
         match cc {
-            1 => self.cc_mod[tr] = v,                 // Mod wheel -> cutoff/timbre
-            7 => state.tracks[tr].vol = v * 1.25,     // Volume
+            1 => self.cc_mod[tr] = v,                   // Mod wheel -> cutoff/timbre
+            7 => state.tracks[tr].vol = v * 1.25,       // Volume
             10 => state.tracks[tr].pan = v * 2.0 - 1.0, // Pan
             64 => {
                 // Sustain pedal: stretch release
@@ -1889,9 +2025,9 @@ impl TonaGraph {
             }
             71 => state.tracks[tr].res = v.clamp(0.0, 0.92), // Resonance
             74 => state.tracks[tr].cutoff = v.clamp(0.04, 1.0), // Brightness / Cutoff
-            91 => state.tracks[tr].rev_send = v,      // Reverb send
-            93 => state.tracks[tr].dly_send = v,      // Delay send
-            120 | 123 => self.all_notes_off(),        // All Sound/Notes Off
+            91 => state.tracks[tr].rev_send = v,             // Reverb send
+            93 => state.tracks[tr].dly_send = v,             // Delay send
+            120 | 123 => self.all_notes_off(),               // All Sound/Notes Off
             _ => {}
         }
         state.track_dirty[tr] = true;
@@ -2149,7 +2285,11 @@ impl TonaGraph {
         }
         if (state.master.tape_sat - self.last_tape_sat).abs() > 0.01 {
             self.tape.drive = clampf(state.master.tape_sat, 0.0, 1.0);
-            self.tape.mix = if state.master.tape_sat > 0.01 { 0.35 } else { 0.0 };
+            self.tape.mix = if state.master.tape_sat > 0.01 {
+                0.35
+            } else {
+                0.0
+            };
             self.last_tape_sat = state.master.tape_sat;
         }
         if (state.master.lim_ceil_db - self.last_lim_ceil).abs() > 0.05
@@ -2161,7 +2301,8 @@ impl TonaGraph {
             self.last_makeup = state.master.makeup_db;
         }
         if state.perf_fx_mask != self.last_pfx_mask || bpm_changed {
-            self.perform_fx.set_mask(state.perf_fx_mask, state.bpm as f32);
+            self.perform_fx
+                .set_mask(state.perf_fx_mask, state.bpm as f32);
             self.last_pfx_mask = state.perf_fx_mask;
         }
         self.hweq.params = state.master;
@@ -2210,8 +2351,16 @@ impl TonaGraph {
             let n = frames.min(dst.len() / 2);
             if chs >= 2 {
                 for i in 0..n {
-                    let l = if raw[i * chs].is_finite() { raw[i * chs] } else { 0.0 };
-                    let r = if raw[i * chs + 1].is_finite() { raw[i * chs + 1] } else { 0.0 };
+                    let l = if raw[i * chs].is_finite() {
+                        raw[i * chs]
+                    } else {
+                        0.0
+                    };
+                    let r = if raw[i * chs + 1].is_finite() {
+                        raw[i * chs + 1]
+                    } else {
+                        0.0
+                    };
                     dst[i * 2] = l;
                     dst[i * 2 + 1] = r;
                     peak = peak.max(absf(l)).max(absf(r));
@@ -2278,7 +2427,8 @@ impl TonaGraph {
             playing: state.playing,
             ..Default::default()
         };
-        let mut ctx = ProcessContext::new(SYNTH_FS, 2, if BLOCK_FRAMES == 256 { 5_800 } else { 2_900 });
+        let mut ctx =
+            ProcessContext::new(SYNTH_FS, 2, if BLOCK_FRAMES == 256 { 5_800 } else { 2_900 });
         ctx.transport = &transport;
         ctx.auto_bypass_active = self.fx_auto_bypassed;
 
@@ -2434,11 +2584,41 @@ impl TonaGraph {
                 pk
             } else {
                 let pk = match slot {
-                    0 => Self::run_synth_slot(self.sampler.as_mut(), &mut self.pool, &ctx, ns, &mut self.eng_buf),
-                    1 => Self::run_synth_slot(self.poly_synth.as_mut(), &mut self.pool, &ctx, ns, &mut self.eng_buf),
-                    2 => Self::run_synth_slot(self.drum_machine.as_mut(), &mut self.pool, &ctx, ns, &mut self.eng_buf),
-                    3 => Self::run_synth_slot(self.basic_synth.as_mut(), &mut self.pool, &ctx, ns, &mut self.eng_buf),
-                    _ => Self::run_synth_slot(self.fm_synth.as_mut(), &mut self.pool, &ctx, ns, &mut self.eng_buf),
+                    0 => Self::run_synth_slot(
+                        self.sampler.as_mut(),
+                        &mut self.pool,
+                        &ctx,
+                        ns,
+                        &mut self.eng_buf,
+                    ),
+                    1 => Self::run_synth_slot(
+                        self.poly_synth.as_mut(),
+                        &mut self.pool,
+                        &ctx,
+                        ns,
+                        &mut self.eng_buf,
+                    ),
+                    2 => Self::run_synth_slot(
+                        self.drum_machine.as_mut(),
+                        &mut self.pool,
+                        &ctx,
+                        ns,
+                        &mut self.eng_buf,
+                    ),
+                    3 => Self::run_synth_slot(
+                        self.basic_synth.as_mut(),
+                        &mut self.pool,
+                        &ctx,
+                        ns,
+                        &mut self.eng_buf,
+                    ),
+                    _ => Self::run_synth_slot(
+                        self.fm_synth.as_mut(),
+                        &mut self.pool,
+                        &ctx,
+                        ns,
+                        &mut self.eng_buf,
+                    ),
                 };
                 match chain {
                     2 => {
@@ -2520,11 +2700,19 @@ impl TonaGraph {
 
             let t = &mut state.tracks[tr];
             let shown_pk = if t_muted { 0.0 } else { peak };
-            t.level = if shown_pk > t.level { shown_pk } else { t.level * 0.86 };
+            t.level = if shown_pk > t.level {
+                shown_pk
+            } else {
+                t.level * 0.86
+            };
             t.activity *= 0.90;
         }
         for (tr, t) in state.tracks.iter_mut().enumerate() {
-            if !slot_rendered.iter().enumerate().any(|(s, &u)| u && slot_track[s] == tr) {
+            if !slot_rendered
+                .iter()
+                .enumerate()
+                .any(|(s, &u)| u && slot_track[s] == tr)
+            {
                 t.level *= 0.84;
                 t.activity *= 0.88;
             }
@@ -2644,8 +2832,12 @@ impl TonaGraph {
 
         // 1-block zero-wait async ping-pong JL_EQ (no intermediate tmp_l/tmp_r copy on hardware;
         // synchronous 0-latency software fallback on host tests).
-        self.hweq
-            .swap_stereo_in_place(eff_hpf, eff_lpf, &mut self.mix_l[..n], &mut self.mix_r[..n]);
+        self.hweq.swap_stereo_in_place(
+            eff_hpf,
+            eff_lpf,
+            &mut self.mix_l[..n],
+            &mut self.mix_r[..n],
+        );
         state.hweq_runs = self.hweq.hw.runs;
 
         // 32-sample lookahead true-peak MasterLimiterNode + DC blocker + -0.3 dBFS soft cap (NEVER bypassed!)
@@ -2676,8 +2868,16 @@ impl TonaGraph {
         }
         state.gr_db = self.limiter.gr_db;
         state.clip_guard = self.limiter.clip_guard;
-        state.peak_l = if pk_l > state.peak_l { pk_l } else { state.peak_l * 0.88 };
-        state.peak_r = if pk_r > state.peak_r { pk_r } else { state.peak_r * 0.88 };
+        state.peak_l = if pk_l > state.peak_l {
+            pk_l
+        } else {
+            state.peak_l * 0.88
+        };
+        state.peak_r = if pk_r > state.peak_r {
+            pk_r
+        } else {
+            state.peak_r * 0.88
+        };
         state.rms_l = crate::math::sqrt_fast(sum_sq_l / (n.max(1) as f32));
         state.rms_r = crate::math::sqrt_fast(sum_sq_r / (n.max(1) as f32));
     }
@@ -2738,7 +2938,11 @@ fn build_starter_pad_pcm(
             3 => {
                 // Studio Clap
                 let body = math.sin01(t * 310.0) * 0.32 + math.sin01(t * 1_180.0) * 0.28;
-                let burst = if t < 0.024 { 0.92 } else { exp2_fast(-(t - 0.024) * 21.6) };
+                let burst = if t < 0.024 {
+                    0.92
+                } else {
+                    exp2_fast(-(t - 0.024) * 21.6)
+                };
                 let e = 0.78 * burst + 0.03 * exp2_fast(-t * 7.2);
                 (body + noise * 0.52, body - noise * 0.48, e)
             }

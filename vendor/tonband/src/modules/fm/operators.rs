@@ -833,6 +833,10 @@ impl super::FmSynthNode {
         let pitch_lfo_active = params.lfo_dest == super::FmLfoDest::Pitch;
         let op_ratios = core::array::from_fn(|k| voice.operators[k].ratio);
         let op_offsets = core::array::from_fn(|k| voice.operators[k].offset);
+        // Glide/vibrato phase increments: refreshed every frame on desktop, every 8 frames on
+        // MCU builds (f32 -> u64 phase conversions dominate the slewing path there).
+        const DYN_INC_STRIDE: usize = if cfg!(feature = "mcu-lite") { 8 } else { 1 };
+        let mut dyn_incs: Option<([u64; 4], [f32; 4])> = None;
 
         for (j, out_slot) in out
             .as_chunks_mut::<OVERSAMPLE_STRIDE>()
@@ -856,14 +860,19 @@ impl super::FmSynthNode {
 
             let (phase_incs_u64, phase_incs) =
                 if !freq_slewing && (vibrato - 1.0).abs() <= f32::EPSILON {
+                    dyn_incs = None;
                     static_phase_incs
+                } else if let Some(held) = dyn_incs.filter(|_| j % DYN_INC_STRIDE != 0) {
+                    held
                 } else {
-                    super::algorithms::compute_operator_phase_incs_u64(
+                    let incs = super::algorithms::compute_operator_phase_incs_u64(
                         voice.current_freq * vibrato,
                         setup.inv_2x_sample_rate,
                         op_ratios,
                         op_offsets.map(|off| off * vibrato),
-                    )
+                    );
+                    dyn_incs = Some(incs);
+                    incs
                 };
 
             let cross_mod = if cross_mod_active {

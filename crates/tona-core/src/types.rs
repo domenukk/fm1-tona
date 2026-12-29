@@ -192,6 +192,119 @@ pub enum Screen {
     Arp,
 }
 
+/// Legends printed on the FM-1's 11 black keys (left to right); the last key is blank.
+pub const BLACK_KEY_LABELS: [&str; 11] = [
+    "OP1", "OP2", "OP3", "OP4", "OP5", "OP6", "PIT", "GLO", "MONO", "POLY", "",
+];
+/// Black key printed `MONO`.
+pub const BLACK_MONO: usize = 8;
+/// Black key printed `POLY`.
+pub const BLACK_POLY: usize = 9;
+
+/// Number of operators in the `tonband` FM engine (`OP5`/`OP6` stay dark).
+pub const FM_OPS: usize = 4;
+/// Musical FM frequency ratios selectable per operator (`RATIO` knob).
+pub const FM_RATIOS: [f32; 16] = [
+    0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0,
+];
+
+/// Normalized `0..=1` knob value for `FM_RATIOS[idx]` (centered in its detent).
+pub const fn fm_ratio_norm(idx: usize) -> f32 {
+    (idx as f32 + 0.5) / FM_RATIOS.len() as f32
+}
+
+/// FM ratio for a normalized `0..=1` knob value.
+pub fn fm_ratio_of(norm: f32) -> f32 {
+    let idx = (norm.clamp(0.0, 1.0) * FM_RATIOS.len() as f32) as usize;
+    FM_RATIOS[idx.min(FM_RATIOS.len() - 1)]
+}
+
+/// Per-operator parameter edited on the `OP1`..`OP4` EDIT pages (`KNOB1..4`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum OpParam {
+    Ratio = 0,
+    Level,
+    Attack,
+    Decay,
+}
+
+impl OpParam {
+    pub const ALL: [Self; 4] = [Self::Ratio, Self::Level, Self::Attack, Self::Decay];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Ratio => "RATIO",
+            Self::Level => "LEVEL",
+            Self::Attack => "ATTACK",
+            Self::Decay => "DECAY",
+        }
+    }
+}
+
+/// EDIT-screen section, chosen with the black keys exactly as printed on the FM-1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[repr(u8)]
+pub enum EditSection {
+    Op1 = 0,
+    Op2,
+    Op3,
+    Op4,
+    Op5,
+    Op6,
+    /// `PIT`: tune, fine, glide, bend range.
+    Pitch,
+    /// `GLO`: the engine's 8 macro parameters (Page A/B via `EDIT`).
+    #[default]
+    Global,
+}
+
+impl EditSection {
+    /// Section for black key `0..=7` (`OP1`..`GLO`).
+    pub const fn from_black_key(b: usize) -> Option<Self> {
+        Some(match b {
+            0 => Self::Op1,
+            1 => Self::Op2,
+            2 => Self::Op3,
+            3 => Self::Op4,
+            4 => Self::Op5,
+            5 => Self::Op6,
+            6 => Self::Pitch,
+            7 => Self::Global,
+            _ => return None,
+        })
+    }
+
+    /// Black key index carrying this section's printed legend.
+    pub const fn black_key(self) -> usize {
+        self as usize
+    }
+
+    pub const fn label(self) -> &'static str {
+        BLACK_KEY_LABELS[self as usize]
+    }
+
+    /// FM operator index (`0..FM_OPS`) for `OP1`..`OP4`.
+    pub const fn op_index(self) -> Option<usize> {
+        let i = self as usize;
+        if i < FM_OPS { Some(i) } else { None }
+    }
+
+    /// Whether this section does something for `engine`.
+    pub const fn available_for(self, engine: u8) -> bool {
+        match self {
+            Self::Op1 | Self::Op2 | Self::Op3 | Self::Op4 => engine == ENG_FM_SYNTH,
+            Self::Op5 | Self::Op6 => false,
+            Self::Pitch | Self::Global => true,
+        }
+    }
+}
+
+/// Whether `engine` is a drum kit (always polyphonic, no glide).
+pub const fn is_drum_engine(engine: u8) -> bool {
+    matches!(engine, ENG_SAMPLER | ENG_DRUM_MACHINE)
+}
+
 /// 4-phase software PWM LED frame for all 14 buttons + 27 keys + bi-color PLAY LED.
 /// `play_mode`: `0=Red`, `1=Green`, `2=Both`, `3=Off`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -213,22 +326,75 @@ impl LedFrame {
 /// Compact lock-free event passed from `Panel`/`Draw` into `Audio`-owned `TonaCore`.
 #[derive(Clone, Copy, Debug)]
 pub enum InputEvent {
-    Button { btn: Btn, pressed: bool, now_ms: u32 },
-    KeyPress { key: u8, vel: u8, now_ms: u32 },
-    KeyRelease { key: u8 },
-    KeyPressure { key: u8, pressure: u8 },
-    Encoder { enc: Enc, detents: i8, now_ms: u32 },
-    MidiNoteOn { ch: u8, note: u8, vel: u8 },
-    MidiNoteOff { ch: u8, note: u8 },
-    MidiCc { ch: u8, cc: u8, val: u8 },
-    MidiPolyPressure { ch: u8, note: u8, pressure: u8 },
-    MidiChannelPressure { ch: u8, pressure: u8 },
-    MidiPitchBend { ch: u8, val: i16 },
-    MidiProgChg { ch: u8, prog: u8, now_ms: u32 },
-    MidiTransport { start: bool },
-    Battery { raw: u16, low: bool },
-    Toast { code: u8, now_ms: u32 },
-    DecodeLoaded { len: u16, now_ms: u32 },
+    Button {
+        btn: Btn,
+        pressed: bool,
+        now_ms: u32,
+    },
+    KeyPress {
+        key: u8,
+        vel: u8,
+        now_ms: u32,
+    },
+    KeyRelease {
+        key: u8,
+    },
+    KeyPressure {
+        key: u8,
+        pressure: u8,
+    },
+    Encoder {
+        enc: Enc,
+        detents: i8,
+        now_ms: u32,
+    },
+    MidiNoteOn {
+        ch: u8,
+        note: u8,
+        vel: u8,
+    },
+    MidiNoteOff {
+        ch: u8,
+        note: u8,
+    },
+    MidiCc {
+        ch: u8,
+        cc: u8,
+        val: u8,
+    },
+    MidiPolyPressure {
+        ch: u8,
+        note: u8,
+        pressure: u8,
+    },
+    MidiChannelPressure {
+        ch: u8,
+        pressure: u8,
+    },
+    MidiPitchBend {
+        ch: u8,
+        val: i16,
+    },
+    MidiProgChg {
+        ch: u8,
+        prog: u8,
+        now_ms: u32,
+    },
+    MidiTransport {
+        start: bool,
+    },
+    Battery {
+        raw: u16,
+        low: bool,
+    },
+    Toast {
+        code: u8,
+        now_ms: u32,
+    },
+    DecodeLoaded {
+        len: u16,
+        now_ms: u32,
+    },
 }
 
 /// Toast codes posted from `Draw` (flash storage) back into `Audio`-owned UI state.
@@ -347,6 +513,10 @@ pub struct TrackParams {
     pub last_note: u8,
     pub aftertouch: u8, // live polyphonic pressure (0..127)
     pub fx_chain: u8,   // 0=Bypass, 1=[F] DUB DLY, 2=[F] LO-FI, 3=[F] WIDE
+    pub mono: u8,       // 0=POLY, 1=MONO legato (printed MONO / POLY black keys)
+    pub tune_semi: i8,  // PIT: -24..=24 semitones
+    pub fine_cents: i8, // PIT: -50..=50 cents
+    pub bend_range: u8, // PIT: 1..=12 semitones
 
     pub vol: f32,
     pub pan: f32,
@@ -372,6 +542,11 @@ pub struct TrackParams {
     pub macro_y: f32,
 
     pub eng_p: [f32; 8],
+    /// PIT: portamento amount `0..=1`.
+    pub glide: f32,
+    /// FM operator pages (`OP1`..`OP4`), normalized `[ratio, level, attack, decay]`.
+    /// Entries shared with macros/ADSR live there instead (see [`TrackParams::fm_op`]).
+    pub fm_op: [[f32; 4]; FM_OPS],
     pub level: f32,
     pub activity: f32,
 }
@@ -400,6 +575,10 @@ impl TrackParams {
             last_note: 60,
             aftertouch: 0,
             fx_chain: 0,
+            mono: 0,
+            tune_semi: 0,
+            fine_cents: 0,
+            bend_range: 2,
             vol: 0.80,
             pan: 0.0,
             rev_send: 0.25,
@@ -421,9 +600,51 @@ impl TrackParams {
             macro_x: 0.5,
             macro_y: 0.5,
             eng_p: [0.5, 0.3, 0.65, 0.15, 0.3, 0.15, 0.2, 0.3],
+            glide: 0.0,
+            // tonband FmSynthNode defaults: ratios 1/2/3/4, fast attacks, short decays.
+            fm_op: [
+                [fm_ratio_norm(1), 0.8, 0.04, 0.36],
+                [fm_ratio_norm(3), 0.5, 0.08, 0.15],
+                [fm_ratio_norm(4), 0.3, 0.08, 0.28],
+                [fm_ratio_norm(5), 0.3, 0.08, 0.25],
+            ],
             level: 0.0,
             activity: 0.0,
         }
+    }
+
+    /// Normalized value of FM operator `op`'s `param`.
+    ///
+    /// OP1 attack/decay are the amp ADSR, and OP2/OP3/OP4 level plus OP2 decay are the
+    /// matching `GLO` macros, so every view of the same sound stays in sync.
+    pub fn fm_op(&self, op: usize, param: OpParam) -> f32 {
+        match (op, param) {
+            (0, OpParam::Attack) => self.amp_a,
+            (0, OpParam::Decay) => self.amp_d,
+            (1, OpParam::Level) => self.eng_p[0],
+            (2, OpParam::Level) => self.eng_p[1],
+            (3, OpParam::Level) => self.eng_p[7],
+            (1, OpParam::Decay) => self.eng_p[5],
+            _ => self.fm_op[op.min(FM_OPS - 1)][param as usize],
+        }
+    }
+
+    /// Mutable access matching [`TrackParams::fm_op`].
+    pub fn fm_op_mut(&mut self, op: usize, param: OpParam) -> &mut f32 {
+        match (op, param) {
+            (0, OpParam::Attack) => &mut self.amp_a,
+            (0, OpParam::Decay) => &mut self.amp_d,
+            (1, OpParam::Level) => &mut self.eng_p[0],
+            (2, OpParam::Level) => &mut self.eng_p[1],
+            (3, OpParam::Level) => &mut self.eng_p[7],
+            (1, OpParam::Decay) => &mut self.eng_p[5],
+            _ => &mut self.fm_op[op.min(FM_OPS - 1)][param as usize],
+        }
+    }
+
+    /// Total static pitch offset from the `PIT` page, in semitones.
+    pub fn pitch_offset_semi(&self) -> f32 {
+        f32::from(self.tune_semi) + f32::from(self.fine_cents) * 0.01
     }
 }
 
@@ -565,18 +786,42 @@ pub struct SampleDesc {
 /// Return the short display name for one of the 8 per-engine parameters.
 pub fn engine_param_name(engine: u8, idx: usize) -> &'static str {
     const NAMES: [[&str; 8]; NENGINES] = [
-        ["PITCH", "START", "CUTOF", "RES", "DECAY", "DRIVE", "REV", "LOOP"],
-        ["PITCH", "SLICE", "CUTOF", "RES", "DECAY", "DRIVE", "REV", "SPED"],
-        ["WAVE", "DETUN", "CUTOF", "RES", "SUB", "DRIVE", "GLIDE", "FENV"],
-        ["WAVE", "SPRED", "CUTOF", "RES", "UNISN", "DETUN", "VIB", "FENV"],
-        ["OP2", "OP3", "DEPTH", "FDBK", "ALGO", "MODEC", "CUTOF", "OP4"],
-        ["TABLE", "MORPH", "CUTOF", "RES", "DETUN", "SPRED", "SUB", "DRIVE"],
-        ["MODEL", "COLOR", "CUTOF", "RES", "TIMBR", "HOWL", "DRIVE", "UNISN"],
-        ["PITCH", "DECAY", "TONE", "NOISE", "SNAP", "DRIVE", "COMP", "TUNE"],
-        ["INHRM", "PARTS", "TILT", "EVODD", "CUTOF", "SHIMR", "SPRED", "DRIVE"],
-        ["MATER", "DECAY", "BRGHT", "DAMP", "STIFF", "POS", "DRIVE", "BODY"],
-        ["EXCIT", "DAMP", "BODY", "TONE", "FDBK", "POS", "DRIVE", "MATER"],
-        ["POS", "SPRAY", "SIZE", "DENS", "PITCH", "PSPRY", "PANSP", "SHAPE"],
+        [
+            "PITCH", "START", "CUTOF", "RES", "DECAY", "DRIVE", "REV", "LOOP",
+        ],
+        [
+            "PITCH", "SLICE", "CUTOF", "RES", "DECAY", "DRIVE", "REV", "SPED",
+        ],
+        [
+            "WAVE", "DETUN", "CUTOF", "RES", "SUB", "DRIVE", "GLIDE", "FENV",
+        ],
+        [
+            "WAVE", "SPRED", "CUTOF", "RES", "UNISN", "DETUN", "VIB", "FENV",
+        ],
+        [
+            "OP2", "OP3", "DEPTH", "FDBK", "ALGO", "MODEC", "CUTOF", "OP4",
+        ],
+        [
+            "TABLE", "MORPH", "CUTOF", "RES", "DETUN", "SPRED", "SUB", "DRIVE",
+        ],
+        [
+            "MODEL", "COLOR", "CUTOF", "RES", "TIMBR", "HOWL", "DRIVE", "UNISN",
+        ],
+        [
+            "PITCH", "DECAY", "TONE", "NOISE", "SNAP", "DRIVE", "COMP", "TUNE",
+        ],
+        [
+            "INHRM", "PARTS", "TILT", "EVODD", "CUTOF", "SHIMR", "SPRED", "DRIVE",
+        ],
+        [
+            "MATER", "DECAY", "BRGHT", "DAMP", "STIFF", "POS", "DRIVE", "BODY",
+        ],
+        [
+            "EXCIT", "DAMP", "BODY", "TONE", "FDBK", "POS", "DRIVE", "MATER",
+        ],
+        [
+            "POS", "SPRAY", "SIZE", "DENS", "PITCH", "PSPRY", "PANSP", "SHAPE",
+        ],
     ];
     NAMES[(engine as usize).min(NENGINES - 1)][idx.min(7)]
 }
@@ -675,6 +920,7 @@ pub struct UiSnapshot {
     pub cur_track: u8,
     pub seq_page: u8,
     pub edit_page: u8,
+    pub edit_sec: EditSection,
     pub fx_page: u8,
     pub master_page: u8,
     pub palette: u8,
@@ -750,6 +996,7 @@ impl UiSnapshot {
             cur_track: 0,
             seq_page: 0,
             edit_page: 0,
+            edit_sec: EditSection::Global,
             fx_page: 0,
             master_page: 0,
             palette: 0,
@@ -849,6 +1096,7 @@ pub struct GlobalState {
     pub seq_page: u8,
     pub seq_cursor: u8,
     pub edit_page: u8,
+    pub edit_sec: EditSection,
     pub fx_page: u8,
     pub master_page: u8,
     pub palette: u8,
@@ -866,6 +1114,7 @@ pub struct GlobalState {
     pub step_was_active: bool,
     pub step_plock_edited: bool,
     pub perf_mute_saved: u8, // saved mute bits while kill-switches held on Perform
+    pub black_fn_mask: u16,  // black keys pressed as labeled function keys (no note-off on release)
 
     pub cpu_pct: u32,
     pub max_cpu_pct: u32,
@@ -947,6 +1196,7 @@ impl GlobalState {
             seq_page: 0,
             seq_cursor: 0,
             edit_page: 0,
+            edit_sec: EditSection::Global,
             fx_page: 0,
             master_page: 0,
             palette: 0,
@@ -962,6 +1212,7 @@ impl GlobalState {
             step_was_active: false,
             step_plock_edited: false,
             perf_mute_saved: 0,
+            black_fn_mask: 0,
             cpu_pct: 0,
             max_cpu_pct: 0,
             overruns: 0,
@@ -1079,6 +1330,7 @@ impl GlobalState {
         dst.cur_track = self.cur_track;
         dst.seq_page = self.seq_page;
         dst.edit_page = self.edit_page;
+        dst.edit_sec = self.edit_sec;
         dst.fx_page = self.fx_page;
         dst.master_page = self.master_page;
         dst.palette = self.palette;

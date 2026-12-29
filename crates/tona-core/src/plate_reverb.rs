@@ -160,7 +160,8 @@ impl PlateSlab {
         match self {
             #[cfg(target_os = "none")]
             Self::CompactI16(buf) => {
-                buf[idx] = (clean.clamp(-I16_CLAMP_LIMIT, I16_CLAMP_LIMIT) * F32_TO_I16_SCALE) as i16;
+                buf[idx] =
+                    (clean.clamp(-I16_CLAMP_LIMIT, I16_CLAMP_LIMIT) * F32_TO_I16_SCALE) as i16;
             }
             #[cfg(not(target_os = "none"))]
             Self::FullF32(buf) => {
@@ -361,7 +362,9 @@ impl PlateReverbNode {
         let n = l.len().min(r.len());
         let dry = 1.0 - self.mix;
         for i in 0..n {
-            let (wl, wr) = self.tank.process_frame(l[i], r[i], self.decay, self.damping);
+            let (wl, wr) = self
+                .tank
+                .process_frame(l[i], r[i], self.decay, self.damping);
             l[i] = l[i] * dry + wl * self.mix;
             r[i] = r[i] * dry + wr * self.mix;
         }

@@ -49,9 +49,9 @@ mod app {
         hwdsp::HwFft,
         math::MathTables,
         types::{
-            BLOCK_FRAMES, Btn, Enc, FFT_N, InputEvent, LedFrame, SCREEN_H, SCREEN_W,
-            TOAST_BAD_CRC, TOAST_FLASH_UNAVAIL, TOAST_LOADED, TOAST_SAVE_ERR, TOAST_SAVED,
-            TOAST_SLOT_EMPTY, TOAST_TOO_LARGE, UiSnapshot,
+            BLOCK_FRAMES, Btn, Enc, FFT_N, InputEvent, LedFrame, SCREEN_H, SCREEN_W, TOAST_BAD_CRC,
+            TOAST_FLASH_UNAVAIL, TOAST_LOADED, TOAST_SAVE_ERR, TOAST_SAVED, TOAST_SLOT_EMPTY,
+            TOAST_TOO_LARGE, UiSnapshot,
         },
         ui::compute_led_frame,
     };
@@ -103,8 +103,10 @@ mod app {
 
     // Lock-free spectrum feedback from Draw (prio 1) -> Audio snapshot (prio 3)
     static FFT_RUNS: AtomicU32 = AtomicU32::new(0);
-    static mut SPEC_BINS_OUT: [u8; tona_core::types::SPEC_BANDS] = [0; tona_core::types::SPEC_BANDS];
-    static mut SPEC_PEAK_OUT: [u8; tona_core::types::SPEC_BANDS] = [0; tona_core::types::SPEC_BANDS];
+    static mut SPEC_BINS_OUT: [u8; tona_core::types::SPEC_BANDS] =
+        [0; tona_core::types::SPEC_BANDS];
+    static mut SPEC_PEAK_OUT: [u8; tona_core::types::SPEC_BANDS] =
+        [0; tona_core::types::SPEC_BANDS];
     static SPEC_DIRTY: AtomicBool = AtomicBool::new(false);
 
     /// Fixed 32-entry ring buffer for lock-free Panel/MIDI -> Audio event handoff.
@@ -142,11 +144,7 @@ mod app {
         }
     }
 
-    fn apply_master_gain(
-        block: &mut [[i32; 2]; AUDIO_FRAMES],
-        from: MasterLevel,
-        to: MasterLevel,
-    ) {
+    fn apply_master_gain(block: &mut [[i32; 2]; AUDIO_FRAMES], from: MasterLevel, to: MasterLevel) {
         let fixed = |level: MasterLevel| {
             let raw = i32::from(level.raw());
             raw + (raw >> 9) // 0..=1023 -> Q10 including exact unity 1024
@@ -495,9 +493,7 @@ mod app {
                     if let Some(slot) = self.core.state.save_req.take() {
                         // SAFETY: FLASH_CMD == FLASH_IDLE grants Audio exclusive access to SAVE_BUF.
                         let buf = unsafe { &mut *core::ptr::addr_of_mut!(SAVE_BUF) };
-                        if let Some(n) =
-                            tona_core::persist::encode_project(&self.core.state, buf)
-                        {
+                        if let Some(n) = tona_core::persist::encode_project(&self.core.state, buf) {
                             FLASH_SLOT.store(slot, Ordering::Relaxed);
                             FLASH_LEN.store(n as u16, Ordering::Relaxed);
                             FLASH_CMD.store(FLASH_SAVE_READY, Ordering::Release);
@@ -575,7 +571,9 @@ mod app {
                     self.shared().leds.lock(|l| *l = new_leds);
                 }
                 if urgent || (self.pub_div & 3) == 0 {
-                    self.shared().fft_snap.lock(|f| self.core.copy_fft_window(f));
+                    self.shared()
+                        .fft_snap
+                        .lock(|f| self.core.copy_fft_window(f));
                     self.shared()
                         .ui_snap
                         .lock(|s| self.core.state.capture_snapshot(s));
@@ -812,7 +810,9 @@ mod app {
             math.init();
             {
                 let mut async_lcd = lcd.as_async(&mut self.delay).expect("async LCD");
-                let _ = async_lcd.fill_rect(0, 0, SCREEN_W as u16, SCREEN_H as u16, 0).await;
+                let _ = async_lcd
+                    .fill_rect(0, 0, SCREEN_W as u16, SCREEN_H as u16, 0)
+                    .await;
                 let _ = async_lcd.flush().await;
             }
 
@@ -828,7 +828,11 @@ mod app {
                     // Copy in-place without putting UiSnapshot on the stack
                     unsafe {
                         // SAFETY: both pointers refer to distinct static UiSnapshot structs.
-                        core::ptr::copy_nonoverlapping(*s as *const UiSnapshot, snap as *mut UiSnapshot, 1);
+                        core::ptr::copy_nonoverlapping(
+                            *s as *const UiSnapshot,
+                            snap as *mut UiSnapshot,
+                            1,
+                        );
                     }
                 });
 

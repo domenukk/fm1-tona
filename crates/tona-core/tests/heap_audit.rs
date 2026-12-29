@@ -50,22 +50,18 @@ fn measure<T>(name: &str, f: impl FnOnce() -> T) -> (T, usize, usize) {
 
 #[test]
 fn heap_audit_report() {
-    use tonband::buffer_pool::AudioBufferPool;
-    use tonband::graph::GraphNode;
-    use tonband::modules::{
-        bitcrusher::BitcrusherNode,
-        drum_machine::DrumMachineNode,
-        fm::FmSynthNode,
-        poly_synth::PolySynthNode,
-        sampler::SamplerNode,
-        synth::SynthNode,
-    };
+    use tona_core::TonaSystem;
     use tona_core::audio_graph::{AuxDelayNode, MasterLimiterNode, PerformFxNode, TapeWarmthNode};
     use tona_core::gfx::TonaGfx;
     use tona_core::hwdsp::HwEqNode;
     use tona_core::plate_reverb::PlateReverbNode;
     use tona_core::types::{BLOCK_FRAMES, FS, GlobalState, MasterParams};
-    use tona_core::TonaSystem;
+    use tonband::buffer_pool::AudioBufferPool;
+    use tonband::graph::GraphNode;
+    use tonband::modules::{
+        bitcrusher::BitcrusherNode, drum_machine::DrumMachineNode, fm::FmSynthNode,
+        poly_synth::PolySynthNode, sampler::SamplerNode, synth::SynthNode,
+    };
 
     let sr = f64::from(FS);
     let mut total_live = 0usize;

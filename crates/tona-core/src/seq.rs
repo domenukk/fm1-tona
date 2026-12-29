@@ -148,14 +148,14 @@ impl Sequencer {
 
         // Track engines & mixer staging aligned with monkey_business.rs:35-42
         const SPECS: [(u8, f32, f32, f32, f32, u8); NTRACKS] = [
-            (ENG_SAMPLER,      0.95,  0.00, 0.28, 0.18, 0), // T0 Sampler kit
-            (ENG_POLY_SYNTH,   0.78, -0.18, 0.46, 0.26, 0), // T1 Velvet Juno/Rhodes chords
-            (ENG_DRUM_MACHINE, 0.90,  0.00, 0.18, 0.06, 0), // T2 UKG drum synth
-            (ENG_BASIC_SYNTH,  0.74,  0.00, 0.05, 0.05, 0), // T3 Sub-funk bass
-            (ENG_FM_SYNTH,     0.76,  0.20, 0.48, 0.34, 0), // T4 4-op FM electric bell lead
-            (ENG_WAVETABLE,    0.62, -0.25, 0.35, 0.28, 1), // T5 Jam track (muted Euclid demo)
-            (ENG_HOWLER,       0.58,  0.25, 0.32, 0.24, 0), // T6 Jam track
-            (ENG_RESONATOR,    0.60,  0.00, 0.42, 0.30, 0), // T7 Jam track
+            (ENG_SAMPLER, 0.95, 0.00, 0.28, 0.18, 0), // T0 Sampler kit
+            (ENG_POLY_SYNTH, 0.78, -0.18, 0.46, 0.26, 0), // T1 Velvet Juno/Rhodes chords
+            (ENG_DRUM_MACHINE, 0.90, 0.00, 0.18, 0.06, 0), // T2 UKG drum synth
+            (ENG_BASIC_SYNTH, 0.74, 0.00, 0.05, 0.05, 0), // T3 Sub-funk bass
+            (ENG_FM_SYNTH, 0.76, 0.20, 0.48, 0.34, 0), // T4 4-op FM electric bell lead
+            (ENG_WAVETABLE, 0.62, -0.25, 0.35, 0.28, 1), // T5 Jam track (muted Euclid demo)
+            (ENG_HOWLER, 0.58, 0.25, 0.32, 0.24, 0),  // T6 Jam track
+            (ENG_RESONATOR, 0.60, 0.00, 0.42, 0.30, 0), // T7 Jam track
         ];
         for (i, &(eng, vol, pan, rev, dly, mute)) in SPECS.iter().enumerate() {
             let t = &mut state.tracks[i];
@@ -187,7 +187,14 @@ impl Sequencer {
             }
         }
 
-        let put = |state: &mut GlobalState, tr: usize, pat: usize, st: usize, note: u8, vel: u8, gate: u8, pad: u8| {
+        let put = |state: &mut GlobalState,
+                   tr: usize,
+                   pat: usize,
+                   st: usize,
+                   note: u8,
+                   vel: u8,
+                   gate: u8,
+                   pad: u8| {
             let s = &mut state.steps[tr][pat][st];
             s.active = 1;
             s.note = note;
@@ -200,8 +207,14 @@ impl Sequencer {
 
         // ── Scene 0: Warm Intro (brushed hats, Cm9 Rhodes, warm sub-bass, dreamy bell) ──
         for &(st, pad, vel, dur) in &[
-            (0, 8u8, 89u8, 16u8), (6, 5, 48, 2), (7, 7, 54, 2), (12, 4, 51, 2),
-            (16, 8, 54, 8), (22, 5, 51, 2), (23, 7, 56, 2), (28, 4, 54, 2),
+            (0, 8u8, 89u8, 16u8),
+            (6, 5, 48, 2),
+            (7, 7, 54, 2),
+            (12, 4, 51, 2),
+            (16, 8, 54, 8),
+            (22, 5, 51, 2),
+            (23, 7, 56, 2),
+            (28, 4, 54, 2),
         ] {
             put(state, 0, 0, st, drum_note_for_pad(pad - 1), vel, dur, pad);
         }
@@ -210,14 +223,23 @@ impl Sequencer {
             put(state, 2, 0, s, 42, vel, 1, 3);
         }
         for &(st, note, vel, dur) in &[
-            (0, 36u8, 79u8, 12u8), (7, 43, 61, 3), (8, 32, 76, 12), (15, 39, 61, 3),
-            (16, 29, 79, 12), (23, 36, 64, 3), (24, 31, 81, 10), (31, 38, 69, 3),
+            (0, 36u8, 79u8, 12u8),
+            (7, 43, 61, 3),
+            (8, 32, 76, 12),
+            (15, 39, 61, 3),
+            (16, 29, 79, 12),
+            (23, 36, 64, 3),
+            (24, 31, 81, 10),
+            (31, 38, 69, 3),
         ] {
             put(state, 3, 0, st, note, vel, dur, 0);
         }
         for &(st, note, vel, dur, cut) in &[
-            (0, 72u8, 58u8, 12u8, 128u8), (6, 74, 56, 7, 135), (8, 75, 64, 18, 143),
-            (18, 68, 58, 12, 133), (24, 65, 61, 18, 128),
+            (0, 72u8, 58u8, 12u8, 128u8),
+            (6, 74, 56, 7, 135),
+            (8, 75, 64, 18, 143),
+            (18, 68, 58, 12, 133),
+            (24, 65, 61, 18, 128),
         ] {
             put(state, 4, 0, st, note, vel, dur, 0);
             state.steps[4][0][st].plock_mask |= 1 << PLOCK_CUTOFF;
@@ -247,24 +269,49 @@ impl Sequencer {
             }
         }
         for &(st, pad, vel, dur) in &[
-            (0, 8u8, 89u8, 16u8), (3, 7, 61, 2), (4, 2, 66, 2), (6, 5, 53, 2),
-            (12, 4, 61, 2), (16, 8, 56, 8), (19, 7, 64, 2), (20, 2, 66, 2),
-            (22, 5, 56, 2), (28, 4, 64, 2),
+            (0, 8u8, 89u8, 16u8),
+            (3, 7, 61, 2),
+            (4, 2, 66, 2),
+            (6, 5, 53, 2),
+            (12, 4, 61, 2),
+            (16, 8, 56, 8),
+            (19, 7, 64, 2),
+            (20, 2, 66, 2),
+            (22, 5, 56, 2),
+            (28, 4, 64, 2),
         ] {
             put(state, 0, 1, st, drum_note_for_pad(pad - 1), vel, dur, pad);
         }
         for &(st, note, vel, dur) in &[
-            (0, 36u8, 112u8, 8u8), (3, 43, 86, 3), (6, 39, 94, 3), (7, 36, 81, 2),
-            (8, 32, 109, 8), (11, 39, 86, 3), (14, 44, 91, 4), (15, 39, 81, 2),
-            (16, 29, 112, 8), (19, 36, 86, 3), (22, 41, 91, 4), (23, 36, 81, 2),
-            (24, 31, 112, 8), (27, 38, 89, 3), (30, 43, 97, 4), (31, 38, 84, 2),
+            (0, 36u8, 112u8, 8u8),
+            (3, 43, 86, 3),
+            (6, 39, 94, 3),
+            (7, 36, 81, 2),
+            (8, 32, 109, 8),
+            (11, 39, 86, 3),
+            (14, 44, 91, 4),
+            (15, 39, 81, 2),
+            (16, 29, 112, 8),
+            (19, 36, 86, 3),
+            (22, 41, 91, 4),
+            (23, 36, 81, 2),
+            (24, 31, 112, 8),
+            (27, 38, 89, 3),
+            (30, 43, 97, 4),
+            (31, 38, 84, 2),
         ] {
             put(state, 3, 1, st, note, vel, dur, 0);
         }
         for &(st, note, vel, dur, cut) in &[
-            (0, 67u8, 84u8, 10u8, 133u8), (3, 72, 89, 9, 148), (6, 74, 84, 7, 153),
-            (8, 75, 91, 16, 163), (16, 72, 86, 10, 148), (19, 68, 84, 9, 140),
-            (22, 67, 81, 7, 138), (24, 65, 86, 10, 140), (27, 62, 84, 11, 133),
+            (0, 67u8, 84u8, 10u8, 133u8),
+            (3, 72, 89, 9, 148),
+            (6, 74, 84, 7, 153),
+            (8, 75, 91, 16, 163),
+            (16, 72, 86, 10, 148),
+            (19, 68, 84, 9, 140),
+            (22, 67, 81, 7, 138),
+            (24, 65, 86, 10, 140),
+            (27, 62, 84, 11, 133),
         ] {
             put(state, 4, 1, st, note, vel, dur, 0);
             state.steps[4][1][st].plock_mask |= 1 << PLOCK_CUTOFF;
@@ -281,27 +328,51 @@ impl Sequencer {
             put(state, 2, 2, st, 36, vel, 2, 1);
         }
         for &(st, note, vel) in &[
-            (24, 38u8, 48u8), (25, 47, 48), (26, 38, 56), (27, 47, 56),
-            (28, 38, 66), (29, 38, 74), (30, 38, 84), (31, 38, 94),
+            (24, 38u8, 48u8),
+            (25, 47, 48),
+            (26, 38, 56),
+            (27, 47, 56),
+            (28, 38, 66),
+            (29, 38, 74),
+            (30, 38, 84),
+            (31, 38, 94),
         ] {
             put(state, 2, 2, st, note, vel, 2, 0);
         }
         for &(st, pad, vel, dur) in &[
-            (0, 8u8, 84u8, 16u8), (3, 7, 56, 2), (6, 5, 48, 2), (12, 4, 56, 2),
-            (16, 8, 53, 8), (19, 7, 58, 2), (22, 5, 51, 2), (28, 4, 58, 2),
+            (0, 8u8, 84u8, 16u8),
+            (3, 7, 56, 2),
+            (6, 5, 48, 2),
+            (12, 4, 56, 2),
+            (16, 8, 53, 8),
+            (19, 7, 58, 2),
+            (22, 5, 51, 2),
+            (28, 4, 58, 2),
         ] {
             put(state, 0, 2, st, drum_note_for_pad(pad - 1), vel, dur, pad);
         }
         for &(st, note, vel, dur) in &[
-            (0, 36u8, 97u8, 12u8), (7, 43, 79, 3), (8, 32, 97, 12), (15, 39, 81, 3),
-            (16, 29, 99, 10), (22, 36, 89, 5), (24, 31, 102, 8), (27, 43, 91, 3), (30, 38, 99, 5),
+            (0, 36u8, 97u8, 12u8),
+            (7, 43, 79, 3),
+            (8, 32, 97, 12),
+            (15, 39, 81, 3),
+            (16, 29, 99, 10),
+            (22, 36, 89, 5),
+            (24, 31, 102, 8),
+            (27, 43, 91, 3),
+            (30, 38, 99, 5),
         ] {
             put(state, 3, 2, st, note, vel, dur, 0);
         }
         for &(st, note, vel, dur, cut) in &[
-            (0, 72u8, 76u8, 10u8, 133u8), (3, 74, 79, 9, 140), (6, 75, 81, 7, 148),
-            (8, 79, 84, 16, 163), (16, 77, 81, 10, 153), (19, 75, 84, 9, 161),
-            (22, 72, 84, 7, 166), (24, 74, 86, 16, 173),
+            (0, 72u8, 76u8, 10u8, 133u8),
+            (3, 74, 79, 9, 140),
+            (6, 75, 81, 7, 148),
+            (8, 79, 84, 16, 163),
+            (16, 77, 81, 10, 153),
+            (19, 75, 84, 9, 161),
+            (22, 72, 84, 7, 166),
+            (24, 74, 86, 16, 173),
         ] {
             put(state, 4, 2, st, note, vel, dur, 0);
             state.steps[4][2][st].plock_mask |= 1 << PLOCK_CUTOFF;
@@ -314,8 +385,16 @@ impl Sequencer {
 
         // ── Scene 3: Peak Drop (4-on-the-floor house/garage drop) ──
         for &(st, vel) in &[
-            (0, 117u8), (4, 109), (8, 114), (12, 109), (14, 81),
-            (16, 117), (20, 109), (24, 114), (28, 109), (30, 84),
+            (0, 117u8),
+            (4, 109),
+            (8, 114),
+            (12, 109),
+            (14, 81),
+            (16, 117),
+            (20, 109),
+            (24, 114),
+            (28, 109),
+            (30, 84),
         ] {
             put(state, 2, 3, st, 36, vel, 2, 1);
         }
@@ -330,24 +409,49 @@ impl Sequencer {
             }
         }
         for &(st, pad, vel, dur) in &[
-            (0, 8u8, 84u8, 16u8), (3, 7, 56, 2), (4, 2, 61, 2), (6, 5, 48, 2),
-            (12, 4, 56, 2), (16, 8, 51, 8), (19, 7, 58, 2), (20, 2, 61, 2),
-            (22, 5, 51, 2), (28, 4, 56, 2),
+            (0, 8u8, 84u8, 16u8),
+            (3, 7, 56, 2),
+            (4, 2, 61, 2),
+            (6, 5, 48, 2),
+            (12, 4, 56, 2),
+            (16, 8, 51, 8),
+            (19, 7, 58, 2),
+            (20, 2, 61, 2),
+            (22, 5, 51, 2),
+            (28, 4, 56, 2),
         ] {
             put(state, 0, 3, st, drum_note_for_pad(pad - 1), vel, dur, pad);
         }
         for &(st, note, vel, dur) in &[
-            (0, 36u8, 114u8, 8u8), (3, 43, 94, 3), (6, 39, 99, 4), (7, 36, 86, 2),
-            (8, 32, 112, 8), (11, 39, 94, 3), (14, 44, 97, 4), (15, 39, 86, 2),
-            (16, 29, 114, 8), (19, 36, 94, 3), (22, 41, 97, 4), (23, 36, 86, 2),
-            (24, 31, 114, 8), (27, 38, 97, 3), (30, 43, 102, 4), (31, 38, 89, 2),
+            (0, 36u8, 114u8, 8u8),
+            (3, 43, 94, 3),
+            (6, 39, 99, 4),
+            (7, 36, 86, 2),
+            (8, 32, 112, 8),
+            (11, 39, 94, 3),
+            (14, 44, 97, 4),
+            (15, 39, 86, 2),
+            (16, 29, 114, 8),
+            (19, 36, 94, 3),
+            (22, 41, 97, 4),
+            (23, 36, 86, 2),
+            (24, 31, 114, 8),
+            (27, 38, 97, 3),
+            (30, 43, 102, 4),
+            (31, 38, 89, 2),
         ] {
             put(state, 3, 3, st, note, vel, dur, 0);
         }
         for &(st, note, vel, dur, cut) in &[
-            (0, 79u8, 84u8, 9u8, 153u8), (3, 75, 86, 9, 163), (6, 74, 84, 7, 153),
-            (8, 72, 89, 16, 168), (16, 75, 86, 10, 161), (19, 72, 84, 9, 153),
-            (22, 67, 81, 7, 148), (24, 65, 86, 10, 148), (27, 67, 84, 11, 148),
+            (0, 79u8, 84u8, 9u8, 153u8),
+            (3, 75, 86, 9, 163),
+            (6, 74, 84, 7, 153),
+            (8, 72, 89, 16, 168),
+            (16, 75, 86, 10, 161),
+            (19, 72, 84, 9, 153),
+            (22, 67, 81, 7, 148),
+            (24, 65, 86, 10, 148),
+            (27, 67, 84, 11, 148),
         ] {
             put(state, 4, 3, st, note, vel, dur, 0);
             state.steps[4][3][st].plock_mask |= 1 << PLOCK_CUTOFF;
@@ -525,7 +629,10 @@ impl Sequencer {
     }
 
     pub fn arp_note_off(&mut self, note: u8) {
-        if let Some(pos) = self.arp_held[..self.arp_held_len].iter().position(|&n| n == note) {
+        if let Some(pos) = self.arp_held[..self.arp_held_len]
+            .iter()
+            .position(|&n| n == note)
+        {
             for i in pos..self.arp_held_len - 1 {
                 self.arp_held[i] = self.arp_held[i + 1];
             }
@@ -541,7 +648,11 @@ impl Sequencer {
 
     fn release_arp_notes(&mut self, graph: &mut TonaGraph) {
         for i in 0..self.arp_active_len {
-            graph.note_off(self.arp_active_tr, self.arp_active_eng, self.arp_active_notes[i]);
+            graph.note_off(
+                self.arp_active_tr,
+                self.arp_active_eng,
+                self.arp_active_notes[i],
+            );
         }
         self.arp_active_len = 0;
     }
@@ -603,7 +714,11 @@ impl Sequencer {
                 ARP_RAND => (self.rng.next_u32() as usize) % total,
                 ARP_UPDOWN => {
                     let n = self.arp_idx % (total * 2).saturating_sub(1).max(1);
-                    if n < total { n } else { (total * 2 - 2).saturating_sub(n) }
+                    if n < total {
+                        n
+                    } else {
+                        (total * 2 - 2).saturating_sub(n)
+                    }
                 }
                 _ => self.arp_idx % total,
             };
@@ -800,7 +915,14 @@ impl Sequencer {
             }
         }
         state.catch_count = 0;
-        state.set_toast(if n > 0 { "JAM CAPTURED!" } else { "NO JAM NOTES" }, now_ms);
+        state.set_toast(
+            if n > 0 {
+                "JAM CAPTURED!"
+            } else {
+                "NO JAM NOTES"
+            },
+            now_ms,
+        );
     }
 
     pub fn record_plock(state: &mut GlobalState, tr: usize, slot: usize, val: u8) {

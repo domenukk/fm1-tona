@@ -284,8 +284,7 @@ impl HwEq {
 
         let mut count = 0usize;
         for b in candidates {
-            let is_bypass =
-                b.g == 1.0 && b.c1 == 0.0 && b.c2 == 0.0 && b.c3 == 0.0 && b.c4 == 0.0;
+            let is_bypass = b.g == 1.0 && b.c1 == 0.0 && b.c2 == 0.0 && b.c3 == 0.0 && b.c4 == 0.0;
             if !is_bypass {
                 self.sec[count] = b;
                 count += 1;
@@ -546,7 +545,13 @@ impl HwEqNode {
         }
     }
 
-    pub fn swap_stereo_in_place(&mut self, eff_hpf: f32, eff_lpf: f32, l: &mut [f32], r: &mut [f32]) {
+    pub fn swap_stereo_in_place(
+        &mut self,
+        eff_hpf: f32,
+        eff_lpf: f32,
+        l: &mut [f32],
+        r: &mut [f32],
+    ) {
         if self.bypass {
             return;
         }
@@ -567,7 +572,13 @@ impl HwEqNode {
         self.hw.finish_stereo(l, r);
     }
 
-    pub fn process_stereo_in_place(&mut self, eff_hpf: f32, eff_lpf: f32, l: &mut [f32], r: &mut [f32]) {
+    pub fn process_stereo_in_place(
+        &mut self,
+        eff_hpf: f32,
+        eff_lpf: f32,
+        l: &mut [f32],
+        r: &mut [f32],
+    ) {
         if self.bypass {
             return;
         }

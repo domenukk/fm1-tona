@@ -7,7 +7,9 @@
 use crate::types::*;
 
 pub const PERSIST_MAGIC: [u8; 4] = *b"TON1";
-pub const PERSIST_VERSION: u8 = 2;
+pub const PERSIST_VERSION: u8 = 3;
+/// Oldest project version still accepted by [`decode_project`] (new fields get defaults).
+const PERSIST_MIN_VERSION: u8 = 2;
 pub const MAX_SAVE_LEN: usize = 3500;
 
 fn crc32(bytes: &[u8]) -> u32 {
@@ -78,6 +80,16 @@ impl<'a> Reader<'a> {
 
 /// Encode `state` into `out[..n]` (v2 format). Returns `Some(n)` if it fits in `out`.
 pub fn encode_project(state: &GlobalState, out: &mut [u8]) -> Option<usize> {
+    encode_project_as(state, out, PERSIST_VERSION)
+}
+
+/// Encode in the older v2 layout (compatibility tests only).
+#[cfg(test)]
+pub fn encode_project_v2(state: &GlobalState, out: &mut [u8]) -> Option<usize> {
+    encode_project_as(state, out, PERSIST_MIN_VERSION)
+}
+
+fn encode_project_as(state: &GlobalState, out: &mut [u8], version: u8) -> Option<usize> {
     let cap = out.len().min(MAX_SAVE_LEN);
     let mut w = Writer {
         buf: &mut out[..cap],
@@ -86,7 +98,7 @@ pub fn encode_project(state: &GlobalState, out: &mut [u8]) -> Option<usize> {
     for b in PERSIST_MAGIC {
         w.put(b).then_some(())?;
     }
-    w.put(PERSIST_VERSION).then_some(())?;
+    w.put(version).then_some(())?;
     w.put_u16(state.bpm).then_some(())?;
     w.put(state.swing).then_some(())?;
     w.put(state.scale_root).then_some(())?;
@@ -115,8 +127,10 @@ pub fn encode_project(state: &GlobalState, out: &mut [u8]) -> Option<usize> {
     w.put(state.fx.dly_fb).then_some(())?;
     w.put(state.fx.cho_mix).then_some(())?;
     // Master (14 bytes: adds hpf_hz/lpf_hz as u16)
-    w.put_u16(state.master.hpf_hz.clamp(20.0, 12_000.0) as u16).then_some(())?;
-    w.put_u16(state.master.lpf_hz.clamp(150.0, 20_000.0) as u16).then_some(())?;
+    w.put_u16(state.master.hpf_hz.clamp(20.0, 12_000.0) as u16)
+        .then_some(())?;
+    w.put_u16(state.master.lpf_hz.clamp(150.0, 20_000.0) as u16)
+        .then_some(())?;
     w.put(db_to_u8(state.master.eq_low_db)).then_some(())?;
     w.put(db_to_u8(state.master.eq_lm_db)).then_some(())?;
     w.put(db_to_u8(state.master.eq_hm_db)).then_some(())?;
@@ -124,9 +138,11 @@ pub fn encode_project(state: &GlobalState, out: &mut [u8]) -> Option<usize> {
     w.put(f_to_u8(state.master.tape_sat)).then_some(())?;
     w.put(f_to_u8(state.master.drive)).then_some(())?;
     w.put(f_to_u8(state.master.vinyl_noise)).then_some(())?;
-    w.put(f_to_u8((state.master.lim_ceil_db + 6.0) / 6.0)).then_some(())?;
+    w.put(f_to_u8((state.master.lim_ceil_db + 6.0) / 6.0))
+        .then_some(())?;
     w.put(f_to_u8(state.master.makeup_db / 9.0)).then_some(())?;
-    w.put(f_to_u8((state.master.comp_thresh + 30.0) / 30.0)).then_some(())?;
+    w.put(f_to_u8((state.master.comp_thresh + 30.0) / 30.0))
+        .then_some(())?;
 
     // 8 tracks (41 bytes each = 328 bytes)
     for t in &state.tracks {
@@ -164,6 +180,22 @@ pub fn encode_project(state: &GlobalState, out: &mut [u8]) -> Option<usize> {
         w.put(f_to_u8(t.macro_y)).then_some(())?;
         for &p in &t.eng_p {
             w.put(f_to_u8(p)).then_some(())?;
+        }
+        if version < 3 {
+            continue;
+        }
+        // v3: black-key legend pages (MONO/POLY, PIT, OP1..OP4)
+        w.put(t.mono).then_some(())?;
+        w.put(t.tune_semi.clamp(-24, 24).wrapping_add(24) as u8)
+            .then_some(())?;
+        w.put(t.fine_cents.clamp(-50, 50).wrapping_add(50) as u8)
+            .then_some(())?;
+        w.put(t.bend_range).then_some(())?;
+        w.put(f_to_u8(t.glide)).then_some(())?;
+        for op in &t.fm_op {
+            for &v in op {
+                w.put(f_to_u8(v)).then_some(())?;
+            }
         }
     }
 
@@ -207,7 +239,7 @@ pub fn encode_project(state: &GlobalState, out: &mut [u8]) -> Option<usize> {
     Some(end + 4)
 }
 
-/// Decode and validate CRC32-protected project bytes into `state` (supports v2).
+/// Decode and validate CRC32-protected project bytes into `state` (supports v2 and v3).
 pub fn decode_project(bytes: &[u8], state: &mut GlobalState) -> bool {
     decode_project_inner(bytes, state).is_some()
 }
@@ -236,7 +268,8 @@ fn decode_project_inner(bytes: &[u8], state: &mut GlobalState) -> Option<()> {
             return None;
         }
     }
-    if r.get() != Some(PERSIST_VERSION) {
+    let version = r.get()?;
+    if !(PERSIST_MIN_VERSION..=PERSIST_VERSION).contains(&version) {
         return None;
     }
     let bpm = r.get_u16()?;
@@ -321,6 +354,26 @@ fn decode_project_inner(bytes: &[u8], state: &mut GlobalState) -> Option<()> {
         for p in &mut t.eng_p {
             *p = u8_to_f(r.get()?);
         }
+        if version >= 3 {
+            t.mono = r.get()? & 1;
+            t.tune_semi = (i16::from(r.get()?.min(48)) - 24) as i8;
+            t.fine_cents = (i16::from(r.get()?.min(100)) - 50) as i8;
+            t.bend_range = r.get()?.clamp(1, 12);
+            t.glide = u8_to_f(r.get()?);
+            for op in &mut t.fm_op {
+                for v in op.iter_mut() {
+                    *v = u8_to_f(r.get()?);
+                }
+            }
+        } else {
+            let d = TrackParams::new(t.engine);
+            t.mono = d.mono;
+            t.tune_semi = d.tune_semi;
+            t.fine_cents = d.fine_cents;
+            t.bend_range = d.bend_range;
+            t.glide = d.glide;
+            t.fm_op = d.fm_op;
+        }
     }
 
     let n_steps = r.get_u16()?;
@@ -366,9 +419,15 @@ fn decode_project_inner(bytes: &[u8], state: &mut GlobalState) -> Option<()> {
         let tr = ((hdr >> 12) as usize).min(NTRACKS - 1);
         let pat = (((hdr >> 8) & 0x0F) as usize).min(NPATTERNS - 1);
         let si = ((hdr & 0xFF) as usize).min(MAX_STEPS - 1);
-        let (Some(note), Some(vel), Some(gate), Some(pad_id), Some(prob), Some(cond), Some(pmask)) =
-            (r.get(), r.get(), r.get(), r.get(), r.get(), r.get(), r.get())
-        else {
+        let (Some(note), Some(vel), Some(gate), Some(pad_id), Some(prob), Some(cond), Some(pmask)) = (
+            r.get(),
+            r.get(),
+            r.get(),
+            r.get(),
+            r.get(),
+            r.get(),
+            r.get(),
+        ) else {
             break;
         };
         let st = &mut state.steps[tr][pat][si];

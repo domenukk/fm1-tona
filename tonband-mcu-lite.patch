@@ -1361,7 +1361,7 @@ diff -ruN -x .cargo-ok -x target -x Cargo.lock /opt/cargo/registry/src/index.cra
          let lfo_raw = lfo_buf.as_raw_mut();
 diff -ruN -x .cargo-ok -x target -x Cargo.lock /opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tonband-0.2.2/src/modules/fm/operators.rs /home/antigravity/fm1-tona/vendor/tonband/src/modules/fm/operators.rs
 --- /opt/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tonband-0.2.2/src/modules/fm/operators.rs	2006-07-24 01:21:28.000000000 +0000
-+++ /home/antigravity/fm1-tona/vendor/tonband/src/modules/fm/operators.rs	2026-12-20 23:15:12.275931948 +0000
++++ /home/antigravity/fm1-tona/vendor/tonband/src/modules/fm/operators.rs	2026-12-29 16:09:47.807491938 +0000
 @@ -333,7 +333,7 @@
  const CC74_MIN_CUTOFF_HZ: f32 = 250.0;
  const CC74_MAX_CUTOFF_HZ: f32 = 12_000.0;
@@ -1371,7 +1371,7 @@ diff -ruN -x .cargo-ok -x target -x Cargo.lock /opt/cargo/registry/src/index.cra
  const DECLICK_TAU_SEC: f32 = 0.0008;
  const FM_GLIDE_TAU_SCALE: f32 = 0.25;
  pub(super) const FM_GLIDE_ACTIVE_EPSILON: f32 = 1.0e-4;
-@@ -825,16 +825,22 @@
+@@ -825,16 +825,26 @@
          static_phase_incs: ([u64; 4], [f32; 4]),
          frame_base: usize,
          chunk_len: usize,
@@ -1385,8 +1385,13 @@ diff -ruN -x .cargo-ok -x target -x Cargo.lock /opt/cargo/registry/src/index.cra
          let pitch_lfo_active = params.lfo_dest == super::FmLfoDest::Pitch;
          let op_ratios = core::array::from_fn(|k| voice.operators[k].ratio);
          let op_offsets = core::array::from_fn(|k| voice.operators[k].offset);
- 
+-
 -        for j in 0..chunk_len {
++        // Glide/vibrato phase increments: refreshed every frame on desktop, every 8 frames on
++        // MCU builds (f32 -> u64 phase conversions dominate the slewing path there).
++        const DYN_INC_STRIDE: usize = if cfg!(feature = "mcu-lite") { 8 } else { 1 };
++        let mut dyn_incs: Option<([u64; 4], [f32; 4])> = None;
++
 +        for (j, out_slot) in out
 +            .as_chunks_mut::<OVERSAMPLE_STRIDE>()
 +            .0
@@ -1397,7 +1402,29 @@ diff -ruN -x .cargo-ok -x target -x Cargo.lock /opt/cargo/registry/src/index.cra
              let i = frame_base + j;
              let freq_slewing = (setup.base_freq - voice.current_freq).abs() > FREQ_SLEW_EPSILON;
              if freq_slewing {
-@@ -895,45 +901,70 @@
+@@ -850,14 +860,19 @@
+ 
+             let (phase_incs_u64, phase_incs) =
+                 if !freq_slewing && (vibrato - 1.0).abs() <= f32::EPSILON {
++                    dyn_incs = None;
+                     static_phase_incs
++                } else if let Some(held) = dyn_incs.filter(|_| j % DYN_INC_STRIDE != 0) {
++                    held
+                 } else {
+-                    super::algorithms::compute_operator_phase_incs_u64(
++                    let incs = super::algorithms::compute_operator_phase_incs_u64(
+                         voice.current_freq * vibrato,
+                         setup.inv_2x_sample_rate,
+                         op_ratios,
+                         op_offsets.map(|off| off * vibrato),
+-                    )
++                    );
++                    dyn_incs = Some(incs);
++                    incs
+                 };
+ 
+             let cross_mod = if cross_mod_active {
+@@ -895,45 +910,70 @@
              });
              let voice_fm_depth = setup.base_fm_depth * (1.0 + params.mod_env_amount * env_vals[0]);
  
@@ -1503,7 +1530,7 @@ diff -ruN -x .cargo-ok -x target -x Cargo.lock /opt/cargo/registry/src/index.cra
          }
      }
  
-@@ -978,20 +1009,35 @@
+@@ -978,20 +1018,35 @@
          while chunk_start < slice_frames {
              let chunk_len = (slice_frames - chunk_start).min(CHUNK_SIZE);
              let frame_base = start_frame + chunk_start;

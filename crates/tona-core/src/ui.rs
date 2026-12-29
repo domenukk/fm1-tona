@@ -131,7 +131,14 @@ pub fn handle_button(
             Btn::Home => {
                 if state.screen == Screen::Song {
                     state.song_mode = !state.song_mode;
-                    state.set_toast(if state.song_mode { "SONG MODE ON" } else { "SONG MODE OFF" }, now_ms);
+                    state.set_toast(
+                        if state.song_mode {
+                            "SONG MODE ON"
+                        } else {
+                            "SONG MODE OFF"
+                        },
+                        now_ms,
+                    );
                 } else {
                     state.screen = Screen::Song;
                     state.set_toast("SONG ARRANGER", now_ms);
@@ -166,7 +173,11 @@ pub fn handle_button(
             Btn::Fx => {
                 state.stage_lock = !state.stage_lock;
                 state.set_toast(
-                    if state.stage_lock { "STAGE LOCK ON" } else { "STAGE LOCK OFF" },
+                    if state.stage_lock {
+                        "STAGE LOCK ON"
+                    } else {
+                        "STAGE LOCK OFF"
+                    },
                     now_ms,
                 );
                 return;
@@ -213,7 +224,11 @@ pub fn handle_button(
             }
             state.recording = !state.recording;
             state.set_toast(
-                if state.recording { "REC ARMED" } else { "REC OFF" },
+                if state.recording {
+                    "REC ARMED"
+                } else {
+                    "REC OFF"
+                },
                 now_ms,
             );
         }
@@ -267,23 +282,56 @@ pub fn handle_button(
         Btn::Edit => match state.screen {
             Screen::FxSends => {
                 state.fx_page ^= 1;
-                state.set_toast(if state.fx_page == 0 { "FX PAGE A" } else { "FX PAGE B" }, now_ms);
+                state.set_toast(
+                    if state.fx_page == 0 {
+                        "FX PAGE A"
+                    } else {
+                        "FX PAGE B"
+                    },
+                    now_ms,
+                );
             }
             Screen::Master => {
                 state.master_page ^= 1;
-                state.set_toast(if state.master_page == 0 { "MSTR PAGE A" } else { "MSTR PAGE B" }, now_ms);
+                state.set_toast(
+                    if state.master_page == 0 {
+                        "MSTR PAGE A"
+                    } else {
+                        "MSTR PAGE B"
+                    },
+                    now_ms,
+                );
             }
             Screen::Edit => {
                 let tr = state.cur_track as usize;
+                if state.edit_sec != EditSection::Global {
+                    state.edit_sec = EditSection::Global;
+                    state.set_toast("GLO MACROS", now_ms);
+                    return;
+                }
                 state.edit_page ^= 1;
                 state.tracks[tr].knob_page = state.edit_page;
-                state.set_toast(if state.edit_page == 0 { "KNOBS PAGE A" } else { "KNOBS PAGE B" }, now_ms);
+                state.set_toast(
+                    if state.edit_page == 0 {
+                        "KNOBS PAGE A"
+                    } else {
+                        "KNOBS PAGE B"
+                    },
+                    now_ms,
+                );
             }
             Screen::Home => {
                 let tr = state.cur_track as usize;
                 state.edit_page ^= 1;
                 state.tracks[tr].knob_page = state.edit_page;
-                state.set_toast(if state.edit_page == 0 { "KNOBS PAGE A" } else { "KNOBS PAGE B" }, now_ms);
+                state.set_toast(
+                    if state.edit_page == 0 {
+                        "KNOBS PAGE A"
+                    } else {
+                        "KNOBS PAGE B"
+                    },
+                    now_ms,
+                );
             }
             _ => {
                 let tr = state.cur_track as usize;
@@ -306,28 +354,52 @@ pub fn handle_button(
             if state.screen == Screen::Seq {
                 state.seq_page = state.seq_page.saturating_sub(1);
                 let max_pg = (MAX_STEPS / 16).saturating_sub(1).max(1) as f32;
-                hud_u32(state, "SEQ BAR", (state.seq_page + 1) as u32, (state.seq_page as f32) / max_pg, now_ms);
+                hud_u32(
+                    state,
+                    "SEQ BAR",
+                    (state.seq_page + 1) as u32,
+                    (state.seq_page as f32) / max_pg,
+                    now_ms,
+                );
             } else if state.screen == Screen::Song {
                 state.song_pos = state.song_pos.saturating_sub(1);
             } else if state.screen == Screen::Mutate {
                 state.mutate_sel = (state.mutate_sel + 6) % 7;
             } else {
                 state.octave = state.octave.saturating_sub(1);
-                hud_u32(state, "OCTAVE", state.octave as u32 + 1, (state.octave as f32) / 4.0, now_ms);
+                hud_u32(
+                    state,
+                    "OCTAVE",
+                    state.octave as u32 + 1,
+                    (state.octave as f32) / 4.0,
+                    now_ms,
+                );
             }
         }
         Btn::OctUp => {
             if state.screen == Screen::Seq {
                 let max_pg_u8 = (MAX_STEPS / 16).saturating_sub(1) as u8;
                 state.seq_page = (state.seq_page + 1).min(max_pg_u8);
-                hud_u32(state, "SEQ BAR", (state.seq_page + 1) as u32, (state.seq_page as f32) / (max_pg_u8.max(1) as f32), now_ms);
+                hud_u32(
+                    state,
+                    "SEQ BAR",
+                    (state.seq_page + 1) as u32,
+                    (state.seq_page as f32) / (max_pg_u8.max(1) as f32),
+                    now_ms,
+                );
             } else if state.screen == Screen::Song {
                 state.song_pos = (state.song_pos + 1).min(state.song_len.saturating_sub(1));
             } else if state.screen == Screen::Mutate {
                 state.mutate_sel = (state.mutate_sel + 1) % 7;
             } else {
                 state.octave = (state.octave + 1).min(4);
-                hud_u32(state, "OCTAVE", state.octave as u32 + 1, (state.octave as f32) / 4.0, now_ms);
+                hud_u32(
+                    state,
+                    "OCTAVE",
+                    state.octave as u32 + 1,
+                    (state.octave as f32) / 4.0,
+                    now_ms,
+                );
             }
         }
     }
@@ -357,7 +429,13 @@ pub fn handle_encoder(
             st.note = (st.note as i32 + d).clamp(24, 108) as u8;
             let n = st.note;
             state.step_plock_edited = true;
-            state.set_hud("STEP NOTE", NOTE_NAMES[(n % 12) as usize], (n as f32 - 24.0) / 84.0, 0.5, now_ms);
+            state.set_hud(
+                "STEP NOTE",
+                NOTE_NAMES[(n % 12) as usize],
+                (n as f32 - 24.0) / 84.0,
+                0.5,
+                now_ms,
+            );
             return;
         }
         if enc == Enc::Presets {
@@ -376,19 +454,39 @@ pub fn handle_encoder(
             match state.screen {
                 Screen::Mutate => {
                     state.mutate_sel = ((state.mutate_sel as i32 + d).rem_euclid(7)) as u8;
-                    state.set_hud("MUTATE", MUTATE_NAMES[state.mutate_sel as usize], (state.mutate_sel as f32) / 6.0, 0.0, now_ms);
+                    state.set_hud(
+                        "MUTATE",
+                        MUTATE_NAMES[state.mutate_sel as usize],
+                        (state.mutate_sel as f32) / 6.0,
+                        0.0,
+                        now_ms,
+                    );
                 }
                 Screen::Save => {
                     state.save_slot = ((state.save_slot as i32 + d).rem_euclid(2)) as u8;
-                    hud_u32(state, "FLASH SLOT", (state.save_slot + 1) as u32, state.save_slot as f32, now_ms);
+                    hud_u32(
+                        state,
+                        "FLASH SLOT",
+                        (state.save_slot + 1) as u32,
+                        state.save_slot as f32,
+                        now_ms,
+                    );
                 }
                 Screen::Song => {
                     let pos = state.song_pos as usize;
-                    state.song_pos = ((pos as i32 + d).rem_euclid(state.song_len.max(1) as i32)) as u8;
-                    hud_u32(state, "SONG POS", (state.song_pos + 1) as u32, (state.song_pos as f32) / 15.0, now_ms);
+                    state.song_pos =
+                        ((pos as i32 + d).rem_euclid(state.song_len.max(1) as i32)) as u8;
+                    hud_u32(
+                        state,
+                        "SONG POS",
+                        (state.song_pos + 1) as u32,
+                        (state.song_pos as f32) / 15.0,
+                        now_ms,
+                    );
                 }
                 _ => {
-                    state.cur_track = ((state.cur_track as i32 + d).rem_euclid(NTRACKS as i32)) as u8;
+                    state.cur_track =
+                        ((state.cur_track as i32 + d).rem_euclid(NTRACKS as i32)) as u8;
                     let nt = state.cur_track as usize;
                     state.edit_page = state.tracks[nt].knob_page;
                     state.set_hud(
@@ -408,22 +506,41 @@ pub fn handle_encoder(
                     let next = ((state.scene_idx as i32 + d).rem_euclid(NPATTERNS as i32)) as u8;
                     if state.playing && state.screen == Screen::Session {
                         state.queued_scene = next as i8;
-                        state.set_hud("QUEUE SCN", SCENE_NAMES[next as usize], (next as f32) / 3.0, 0.33, now_ms);
+                        state.set_hud(
+                            "QUEUE SCN",
+                            SCENE_NAMES[next as usize],
+                            (next as f32) / 3.0,
+                            0.33,
+                            now_ms,
+                        );
                     } else {
                         state.scene_idx = next;
-                        state.set_hud("SCENE", SCENE_NAMES[next as usize], (next as f32) / 3.0, 0.33, now_ms);
+                        state.set_hud(
+                            "SCENE",
+                            SCENE_NAMES[next as usize],
+                            (next as f32) / 3.0,
+                            0.33,
+                            now_ms,
+                        );
                     }
                 }
                 Screen::Song => {
                     let p = state.song_pos as usize;
-                    state.song_chain[p] = ((state.song_chain[p] as i32 + d).rem_euclid(NPATTERNS as i32)) as u8;
+                    state.song_chain[p] =
+                        ((state.song_chain[p] as i32 + d).rem_euclid(NPATTERNS as i32)) as u8;
                     let s = state.song_chain[p] as usize;
                     state.set_hud("SLOT SCN", SCENE_NAMES[s], (s as f32) / 3.0, 0.33, now_ms);
                 }
                 Screen::FxRack => {
                     let nc = ((state.tracks[tr].fx_chain as i32 + d).rem_euclid(4)) as u8;
                     state.tracks[tr].fx_chain = nc;
-                    state.set_hud("FX CHAIN", crate::audio_graph::FACTORY_FX_NAMES[nc as usize], (nc as f32) / 3.0, 0.0, now_ms);
+                    state.set_hud(
+                        "FX CHAIN",
+                        crate::audio_graph::FACTORY_FX_NAMES[nc as usize],
+                        (nc as f32) / 3.0,
+                        0.0,
+                        now_ms,
+                    );
                 }
                 Screen::FxSends | Screen::Master => {
                     let nxt = (state.master.eq_air_db + (d as f32) * 0.5).clamp(-12.0, 12.0);
@@ -433,7 +550,8 @@ pub fn handle_encoder(
                     state.set_hud("AIR EQ", s.as_str(), (nxt + 12.0) / 24.0, 0.5, now_ms);
                 }
                 _ => {
-                    let np = ((state.tracks[tr].preset_idx as i32 + d).rem_euclid(NPRESETS as i32)) as usize;
+                    let np = ((state.tracks[tr].preset_idx as i32 + d).rem_euclid(NPRESETS as i32))
+                        as usize;
                     TonaGraph::apply_preset(&mut state.tracks[tr], np);
                     state.track_dirty[tr] = true;
                     hud_u32(state, "PRESET", (np + 1) as u32, (np as f32) / 5.0, now_ms);
@@ -445,47 +563,97 @@ pub fn handle_encoder(
             match state.screen {
                 Screen::Seq | Screen::Euclid => {
                     state.swing = (state.swing as i32 + d * 2).clamp(0, 75) as u8;
-                    hud_u32(state, "SWING %", state.swing as u32, (state.swing as f32) / 75.0, now_ms);
+                    hud_u32(
+                        state,
+                        "SWING %",
+                        state.swing as u32,
+                        (state.swing as f32) / 75.0,
+                        now_ms,
+                    );
                 }
                 Screen::MacroXy => {
-                    state.tracks[tr].macro_mode = ((state.tracks[tr].macro_mode as i32 + d).rem_euclid(3)) as u8;
+                    state.tracks[tr].macro_mode =
+                        ((state.tracks[tr].macro_mode as i32 + d).rem_euclid(3)) as u8;
                     let lbl = match state.tracks[tr].macro_mode {
                         0 => "LATCH",
                         1 => "SPRING",
                         _ => "AFTRTCH",
                     };
-                    state.set_hud("XY MODE", lbl, (state.tracks[tr].macro_mode as f32) / 2.0, 1.0, now_ms);
+                    state.set_hud(
+                        "XY MODE",
+                        lbl,
+                        (state.tracks[tr].macro_mode as f32) / 2.0,
+                        1.0,
+                        now_ms,
+                    );
                 }
                 Screen::FxSends | Screen::Perform | Screen::Master => {
                     // Bipolar DJ filter: CCW sweeps LPF down from 20 kHz, CW sweeps HPF up from 28 Hz
                     if state.master.lpf_hz < 19_500.0 && d > 0 {
                         state.master.lpf_hz = (state.master.lpf_hz * 1.24).min(20_000.0);
-                        hud_u32(state, "DJ LPF", state.master.lpf_hz as u32, state.master.lpf_hz / 20_000.0, now_ms);
+                        hud_u32(
+                            state,
+                            "DJ LPF",
+                            state.master.lpf_hz as u32,
+                            state.master.lpf_hz / 20_000.0,
+                            now_ms,
+                        );
                     } else if state.master.hpf_hz > 30.0 && d < 0 {
                         state.master.hpf_hz = (state.master.hpf_hz * 0.80).max(28.0);
-                        hud_u32(state, "DJ HPF", state.master.hpf_hz as u32, state.master.hpf_hz / 8_000.0, now_ms);
+                        hud_u32(
+                            state,
+                            "DJ HPF",
+                            state.master.hpf_hz as u32,
+                            state.master.hpf_hz / 8_000.0,
+                            now_ms,
+                        );
                     } else if d > 0 {
                         state.master.hpf_hz = (state.master.hpf_hz * 1.22).clamp(28.0, 8_000.0);
-                        hud_u32(state, "DJ HPF", state.master.hpf_hz as u32, state.master.hpf_hz / 8_000.0, now_ms);
+                        hud_u32(
+                            state,
+                            "DJ HPF",
+                            state.master.hpf_hz as u32,
+                            state.master.hpf_hz / 8_000.0,
+                            now_ms,
+                        );
                     } else {
                         state.master.lpf_hz = (state.master.lpf_hz * 0.80).clamp(240.0, 20_000.0);
-                        hud_u32(state, "DJ LPF", state.master.lpf_hz as u32, state.master.lpf_hz / 20_000.0, now_ms);
+                        hud_u32(
+                            state,
+                            "DJ LPF",
+                            state.master.lpf_hz as u32,
+                            state.master.lpf_hz / 20_000.0,
+                            now_ms,
+                        );
                     }
                 }
                 Screen::Global => {
                     state.bpm = (state.bpm as i32 + d).clamp(40, 240) as u16;
-                    hud_u32(state, "BPM", state.bpm as u32, ((state.bpm - 40) as f32) / 200.0, now_ms);
+                    hud_u32(
+                        state,
+                        "BPM",
+                        state.bpm as u32,
+                        ((state.bpm - 40) as f32) / 200.0,
+                        now_ms,
+                    );
                 }
                 _ => {
                     if state.stage_lock {
                         state.set_toast("STAGE LOCKED!", now_ms);
                         return;
                     }
-                    let ne = ((state.tracks[tr].engine as i32 + d).rem_euclid(NENGINES as i32)) as u8;
+                    let ne =
+                        ((state.tracks[tr].engine as i32 + d).rem_euclid(NENGINES as i32)) as u8;
                     state.tracks[tr].engine = ne;
                     TonaGraph::apply_preset(&mut state.tracks[tr], 0);
                     state.track_dirty[tr] = true;
-                    state.set_hud("ENGINE", ENGINE_NAMES[ne as usize], (ne as f32) / 11.0, 0.0, now_ms);
+                    state.set_hud(
+                        "ENGINE",
+                        ENGINE_NAMES[ne as usize],
+                        (ne as f32) / 11.0,
+                        0.0,
+                        now_ms,
+                    );
                 }
             }
             return;
@@ -513,7 +681,8 @@ pub fn handle_encoder(
                 0 => st.vel = (st.vel as i32 + d * 4).clamp(16, 127) as u8,
                 1 => {
                     st.plock_mask |= 1 << PLOCK_CUTOFF;
-                    st.plock_val[PLOCK_CUTOFF] = (st.plock_val[PLOCK_CUTOFF] as i32 + d * 8).clamp(0, 255) as u8;
+                    st.plock_val[PLOCK_CUTOFF] =
+                        (st.plock_val[PLOCK_CUTOFF] as i32 + d * 8).clamp(0, 255) as u8;
                 }
                 2 => st.prob = (st.prob as i32 + d * 5).clamp(5, 100) as u8,
                 _ => st.cond = ((st.cond as i32 + d).rem_euclid(COND_COUNT as i32)) as u8,
@@ -525,7 +694,13 @@ pub fn handle_encoder(
             0 => hud_u32(state, "STEP VEL", vel as u32, (vel as f32) / 127.0, now_ms),
             1 => hud_pct(state, "P:CUTOFF", (pcut as f32) / 255.0, 0.5, now_ms),
             2 => hud_u32(state, "PROB %", prob as u32, (prob as f32) / 100.0, now_ms),
-            _ => state.set_hud("COND", COND_NAMES[cond as usize], (cond as f32) / 6.0, 0.0, now_ms),
+            _ => state.set_hud(
+                "COND",
+                COND_NAMES[cond as usize],
+                (cond as f32) / 6.0,
+                0.0,
+                now_ms,
+            ),
         }
         return;
     }
@@ -535,10 +710,22 @@ pub fn handle_encoder(
             let (nm, val) = {
                 let t = &mut state.tracks[tr];
                 match ki {
-                    0 => { t.amp_a = clampf(t.amp_a + df, 0.0, 1.0); ("AMP ATK", t.amp_a) }
-                    1 => { t.amp_d = clampf(t.amp_d + df, 0.0, 1.0); ("AMP DEC", t.amp_d) }
-                    2 => { t.amp_s = clampf(t.amp_s + df, 0.0, 1.0); ("AMP SUS", t.amp_s) }
-                    _ => { t.amp_r = clampf(t.amp_r + df, 0.0, 1.0); ("AMP REL", t.amp_r) }
+                    0 => {
+                        t.amp_a = clampf(t.amp_a + df, 0.0, 1.0);
+                        ("AMP ATK", t.amp_a)
+                    }
+                    1 => {
+                        t.amp_d = clampf(t.amp_d + df, 0.0, 1.0);
+                        ("AMP DEC", t.amp_d)
+                    }
+                    2 => {
+                        t.amp_s = clampf(t.amp_s + df, 0.0, 1.0);
+                        ("AMP SUS", t.amp_s)
+                    }
+                    _ => {
+                        t.amp_r = clampf(t.amp_r + df, 0.0, 1.0);
+                        ("AMP REL", t.amp_r)
+                    }
                 }
             };
             state.track_dirty[tr] = true;
@@ -560,7 +747,13 @@ pub fn handle_encoder(
                 0 => hud_pct(state, "FLT ATK", fa, 0.1, now_ms),
                 1 => hud_pct(state, "FLT DEC", fd, 0.3, now_ms),
                 2 => hud_pct(state, "FLT DEP", (fdep + 1.0) * 0.5, 0.5, now_ms),
-                _ => state.set_hud("FLTR TYP", FLT_NAMES[ftyp as usize], (ftyp as f32) / 3.0, 0.0, now_ms),
+                _ => state.set_hud(
+                    "FLTR TYP",
+                    FLT_NAMES[ftyp as usize],
+                    (ftyp as f32) / 3.0,
+                    0.0,
+                    now_ms,
+                ),
             }
         }
         Screen::Lfo => {
@@ -578,8 +771,20 @@ pub fn handle_encoder(
             match ki {
                 0 => hud_pct(state, "LFO RATE", lr, 0.35, now_ms),
                 1 => hud_pct(state, "LFO DPTH", ld, 0.0, now_ms),
-                2 => state.set_hud("LFO WAVE", LFO_NAMES[ls as usize], (ls as f32) / 4.0, 0.0, now_ms),
-                _ => state.set_hud("LFO TGT", MOD_NAMES[lt as usize], (lt as f32) / 5.0, 0.0, now_ms),
+                2 => state.set_hud(
+                    "LFO WAVE",
+                    LFO_NAMES[ls as usize],
+                    (ls as f32) / 4.0,
+                    0.0,
+                    now_ms,
+                ),
+                _ => state.set_hud(
+                    "LFO TGT",
+                    MOD_NAMES[lt as usize],
+                    (lt as f32) / 5.0,
+                    0.0,
+                    now_ms,
+                ),
             }
         }
         Screen::MacroXy => {
@@ -597,78 +802,196 @@ pub fn handle_encoder(
             match ki {
                 0 => hud_pct(state, "MACRO X", mx, 0.5, now_ms),
                 1 => hud_pct(state, "MACRO Y", my, 0.5, now_ms),
-                2 => state.set_hud("X TARGET", MOD_NAMES[mxt as usize], (mxt as f32) / 5.0, 0.0, now_ms),
-                _ => state.set_hud("Y TARGET", MOD_NAMES[myt as usize], (myt as f32) / 5.0, 0.5, now_ms),
+                2 => state.set_hud(
+                    "X TARGET",
+                    MOD_NAMES[mxt as usize],
+                    (mxt as f32) / 5.0,
+                    0.0,
+                    now_ms,
+                ),
+                _ => state.set_hud(
+                    "Y TARGET",
+                    MOD_NAMES[myt as usize],
+                    (myt as f32) / 5.0,
+                    0.5,
+                    now_ms,
+                ),
             }
         }
-        Screen::Arp => {
-            match ki {
-                0 => {
-                    state.arp.mode = ((state.arp.mode as i32 + d).rem_euclid(5)) as u8;
-                    state.set_hud("ARP MODE", ARP_NAMES[state.arp.mode as usize], (state.arp.mode as f32) / 4.0, 0.0, now_ms);
-                }
-                1 => {
-                    state.arp.rate = ((state.arp.rate as i32 + d).rem_euclid(4)) as u8;
-                    const RN: [&str; 4] = ["1/4", "1/8", "1/16", "1/32"];
-                    state.set_hud("ARP RATE", RN[state.arp.rate as usize], (state.arp.rate as f32) / 3.0, 0.66, now_ms);
-                }
-                2 => {
-                    state.arp.octaves = (state.arp.octaves as i32 + d).clamp(1, 4) as u8;
-                    hud_u32(state, "ARP OCT", state.arp.octaves as u32, (state.arp.octaves as f32 - 1.0) / 3.0, now_ms);
-                }
-                _ => {
-                    state.arp.gate = (state.arp.gate as i32 + d * 5).clamp(10, 100) as u8;
-                    hud_u32(state, "ARP GATE", state.arp.gate as u32, (state.arp.gate as f32) / 100.0, now_ms);
+        Screen::Arp => match ki {
+            0 => {
+                state.arp.mode = ((state.arp.mode as i32 + d).rem_euclid(5)) as u8;
+                state.set_hud(
+                    "ARP MODE",
+                    ARP_NAMES[state.arp.mode as usize],
+                    (state.arp.mode as f32) / 4.0,
+                    0.0,
+                    now_ms,
+                );
+            }
+            1 => {
+                state.arp.rate = ((state.arp.rate as i32 + d).rem_euclid(4)) as u8;
+                const RN: [&str; 4] = ["1/4", "1/8", "1/16", "1/32"];
+                state.set_hud(
+                    "ARP RATE",
+                    RN[state.arp.rate as usize],
+                    (state.arp.rate as f32) / 3.0,
+                    0.66,
+                    now_ms,
+                );
+            }
+            2 => {
+                state.arp.octaves = (state.arp.octaves as i32 + d).clamp(1, 4) as u8;
+                hud_u32(
+                    state,
+                    "ARP OCT",
+                    state.arp.octaves as u32,
+                    (state.arp.octaves as f32 - 1.0) / 3.0,
+                    now_ms,
+                );
+            }
+            _ => {
+                state.arp.gate = (state.arp.gate as i32 + d * 5).clamp(10, 100) as u8;
+                hud_u32(
+                    state,
+                    "ARP GATE",
+                    state.arp.gate as u32,
+                    (state.arp.gate as f32) / 100.0,
+                    now_ms,
+                );
+            }
+        },
+        Screen::Song => match ki {
+            0 => {
+                if d != 0 {
+                    state.song_mode = d > 0;
+                    state.set_hud(
+                        "SONG MODE",
+                        if state.song_mode { "ON" } else { "OFF" },
+                        if state.song_mode { 1.0 } else { 0.0 },
+                        0.0,
+                        now_ms,
+                    );
                 }
             }
-        }
-        Screen::Song => {
-            match ki {
-                0 => {
-                    if d != 0 {
-                        state.song_mode = d > 0;
-                        state.set_hud("SONG MODE", if state.song_mode { "ON" } else { "OFF" }, if state.song_mode { 1.0 } else { 0.0 }, 0.0, now_ms);
-                    }
-                }
-                1 => {
-                    state.song_len = (state.song_len as i32 + d).clamp(1, SONG_MAX as i32) as u8;
-                    hud_u32(state, "SONG LEN", state.song_len as u32, (state.song_len as f32) / (SONG_MAX as f32), now_ms);
-                }
-                2 => {
-                    let p = state.song_pos as usize;
-                    state.song_chain[p] = ((state.song_chain[p] as i32 + d).rem_euclid(NPATTERNS as i32)) as u8;
-                    let s = state.song_chain[p] as usize;
-                    state.set_hud("SLOT SCN", SCENE_NAMES[s], (s as f32) / 3.0, 0.33, now_ms);
-                }
-                _ => {
-                    state.bpm = (state.bpm as i32 + d).clamp(40, 240) as u16;
-                    hud_u32(state, "BPM", state.bpm as u32, ((state.bpm - 40) as f32) / 200.0, now_ms);
-                }
+            1 => {
+                state.song_len = (state.song_len as i32 + d).clamp(1, SONG_MAX as i32) as u8;
+                hud_u32(
+                    state,
+                    "SONG LEN",
+                    state.song_len as u32,
+                    (state.song_len as f32) / (SONG_MAX as f32),
+                    now_ms,
+                );
             }
-        }
+            2 => {
+                let p = state.song_pos as usize;
+                state.song_chain[p] =
+                    ((state.song_chain[p] as i32 + d).rem_euclid(NPATTERNS as i32)) as u8;
+                let s = state.song_chain[p] as usize;
+                state.set_hud("SLOT SCN", SCENE_NAMES[s], (s as f32) / 3.0, 0.33, now_ms);
+            }
+            _ => {
+                state.bpm = (state.bpm as i32 + d).clamp(40, 240) as u16;
+                hud_u32(
+                    state,
+                    "BPM",
+                    state.bpm as u32,
+                    ((state.bpm - 40) as f32) / 200.0,
+                    now_ms,
+                );
+            }
+        },
         Screen::FxSends | Screen::Perform => {
             if state.fx_page == 0 || state.screen == Screen::Perform {
                 match ki {
-                    0 => { state.fx.rev_mix = (state.fx.rev_mix as i32 + d * 3).clamp(0, 100) as u8; hud_u32(state, "REV MIX", state.fx.rev_mix as u32, (state.fx.rev_mix as f32) * 0.01, now_ms); }
-                    1 => { state.fx.dly_mix = (state.fx.dly_mix as i32 + d * 3).clamp(0, 100) as u8; hud_u32(state, "DLY MIX", state.fx.dly_mix as u32, (state.fx.dly_mix as f32) * 0.01, now_ms); }
+                    0 => {
+                        state.fx.rev_mix = (state.fx.rev_mix as i32 + d * 3).clamp(0, 100) as u8;
+                        hud_u32(
+                            state,
+                            "REV MIX",
+                            state.fx.rev_mix as u32,
+                            (state.fx.rev_mix as f32) * 0.01,
+                            now_ms,
+                        );
+                    }
+                    1 => {
+                        state.fx.dly_mix = (state.fx.dly_mix as i32 + d * 3).clamp(0, 100) as u8;
+                        hud_u32(
+                            state,
+                            "DLY MIX",
+                            state.fx.dly_mix as u32,
+                            (state.fx.dly_mix as f32) * 0.01,
+                            now_ms,
+                        );
+                    }
                     2 => {
                         state.fx.dly_time = ((state.fx.dly_time as i32 + d).rem_euclid(4)) as u8;
-                        state.set_hud("DLY TIME", DLY_TIME_NAMES[state.fx.dly_time as usize], (state.fx.dly_time as f32) / 3.0, 0.66, now_ms);
+                        state.set_hud(
+                            "DLY TIME",
+                            DLY_TIME_NAMES[state.fx.dly_time as usize],
+                            (state.fx.dly_time as f32) / 3.0,
+                            0.66,
+                            now_ms,
+                        );
                     }
-                    _ => { state.fx.cho_mix = (state.fx.cho_mix as i32 + d * 3).clamp(0, 100) as u8; hud_u32(state, "CHORUS", state.fx.cho_mix as u32, (state.fx.cho_mix as f32) * 0.01, now_ms); }
+                    _ => {
+                        state.fx.cho_mix = (state.fx.cho_mix as i32 + d * 3).clamp(0, 100) as u8;
+                        hud_u32(
+                            state,
+                            "CHORUS",
+                            state.fx.cho_mix as u32,
+                            (state.fx.cho_mix as f32) * 0.01,
+                            now_ms,
+                        );
+                    }
                 }
             } else {
                 match ki {
-                    0 => { state.fx.rev_decay = (state.fx.rev_decay as i32 + d * 3).clamp(5, 100) as u8; hud_u32(state, "REV DEC", state.fx.rev_decay as u32, (state.fx.rev_decay as f32) * 0.01, now_ms); }
-                    1 => { state.fx.rev_damp = (state.fx.rev_damp as i32 + d * 3).clamp(5, 100) as u8; hud_u32(state, "REV DMP", state.fx.rev_damp as u32, (state.fx.rev_damp as f32) * 0.01, now_ms); }
-                    2 => { state.fx.dly_fb = (state.fx.dly_fb as i32 + d * 3).clamp(0, 88) as u8; hud_u32(state, "DLY FB", state.fx.dly_fb as u32, (state.fx.dly_fb as f32) / 88.0, now_ms); }
+                    0 => {
+                        state.fx.rev_decay =
+                            (state.fx.rev_decay as i32 + d * 3).clamp(5, 100) as u8;
+                        hud_u32(
+                            state,
+                            "REV DEC",
+                            state.fx.rev_decay as u32,
+                            (state.fx.rev_decay as f32) * 0.01,
+                            now_ms,
+                        );
+                    }
+                    1 => {
+                        state.fx.rev_damp = (state.fx.rev_damp as i32 + d * 3).clamp(5, 100) as u8;
+                        hud_u32(
+                            state,
+                            "REV DMP",
+                            state.fx.rev_damp as u32,
+                            (state.fx.rev_damp as f32) * 0.01,
+                            now_ms,
+                        );
+                    }
+                    2 => {
+                        state.fx.dly_fb = (state.fx.dly_fb as i32 + d * 3).clamp(0, 88) as u8;
+                        hud_u32(
+                            state,
+                            "DLY FB",
+                            state.fx.dly_fb as u32,
+                            (state.fx.dly_fb as f32) / 88.0,
+                            now_ms,
+                        );
+                    }
                     _ => {
                         state.master.lpf_hz = if d > 0 {
                             (state.master.lpf_hz * 1.18).min(20_000.0)
                         } else {
                             (state.master.lpf_hz * 0.84).max(240.0)
                         };
-                        hud_u32(state, "MSTR LPF", state.master.lpf_hz as u32, state.master.lpf_hz / 20_000.0, now_ms);
+                        hud_u32(
+                            state,
+                            "MSTR LPF",
+                            state.master.lpf_hz as u32,
+                            state.master.lpf_hz / 20_000.0,
+                            now_ms,
+                        );
                     }
                 }
             }
@@ -677,31 +1000,98 @@ pub fn handle_encoder(
             let mut s = SmallStr::<16>::empty();
             if state.master_page == 0 {
                 match ki {
-                    0 => { state.master.eq_low_db = (state.master.eq_low_db + (d as f32) * 0.5).clamp(-12.0, 12.0); fmt_signed_db(state.master.eq_low_db, &mut s); state.set_hud("EQ 90Hz", s.as_str(), (state.master.eq_low_db + 12.0) / 24.0, 0.5, now_ms); }
-                    1 => { state.master.eq_lm_db = (state.master.eq_lm_db + (d as f32) * 0.5).clamp(-12.0, 12.0); fmt_signed_db(state.master.eq_lm_db, &mut s); state.set_hud("EQ 340Hz", s.as_str(), (state.master.eq_lm_db + 12.0) / 24.0, 0.5, now_ms); }
-                    2 => { state.master.eq_hm_db = (state.master.eq_hm_db + (d as f32) * 0.5).clamp(-12.0, 12.0); fmt_signed_db(state.master.eq_hm_db, &mut s); state.set_hud("EQ 2.9k", s.as_str(), (state.master.eq_hm_db + 12.0) / 24.0, 0.5, now_ms); }
-                    _ => { state.master.tape_sat = clampf(state.master.tape_sat + df, 0.0, 1.0); hud_pct(state, "TAPE SAT", state.master.tape_sat, 0.10, now_ms); }
+                    0 => {
+                        state.master.eq_low_db =
+                            (state.master.eq_low_db + (d as f32) * 0.5).clamp(-12.0, 12.0);
+                        fmt_signed_db(state.master.eq_low_db, &mut s);
+                        state.set_hud(
+                            "EQ 90Hz",
+                            s.as_str(),
+                            (state.master.eq_low_db + 12.0) / 24.0,
+                            0.5,
+                            now_ms,
+                        );
+                    }
+                    1 => {
+                        state.master.eq_lm_db =
+                            (state.master.eq_lm_db + (d as f32) * 0.5).clamp(-12.0, 12.0);
+                        fmt_signed_db(state.master.eq_lm_db, &mut s);
+                        state.set_hud(
+                            "EQ 340Hz",
+                            s.as_str(),
+                            (state.master.eq_lm_db + 12.0) / 24.0,
+                            0.5,
+                            now_ms,
+                        );
+                    }
+                    2 => {
+                        state.master.eq_hm_db =
+                            (state.master.eq_hm_db + (d as f32) * 0.5).clamp(-12.0, 12.0);
+                        fmt_signed_db(state.master.eq_hm_db, &mut s);
+                        state.set_hud(
+                            "EQ 2.9k",
+                            s.as_str(),
+                            (state.master.eq_hm_db + 12.0) / 24.0,
+                            0.5,
+                            now_ms,
+                        );
+                    }
+                    _ => {
+                        state.master.tape_sat = clampf(state.master.tape_sat + df, 0.0, 1.0);
+                        hud_pct(state, "TAPE SAT", state.master.tape_sat, 0.10, now_ms);
+                    }
                 }
             } else {
                 match ki {
-                    0 => { state.master.eq_air_db = (state.master.eq_air_db + (d as f32) * 0.5).clamp(-12.0, 12.0); fmt_signed_db(state.master.eq_air_db, &mut s); state.set_hud("AIR 8.2k", s.as_str(), (state.master.eq_air_db + 12.0) / 24.0, 0.5, now_ms); }
+                    0 => {
+                        state.master.eq_air_db =
+                            (state.master.eq_air_db + (d as f32) * 0.5).clamp(-12.0, 12.0);
+                        fmt_signed_db(state.master.eq_air_db, &mut s);
+                        state.set_hud(
+                            "AIR 8.2k",
+                            s.as_str(),
+                            (state.master.eq_air_db + 12.0) / 24.0,
+                            0.5,
+                            now_ms,
+                        );
+                    }
                     1 => {
                         state.master.lpf_hz = if d > 0 {
                             (state.master.lpf_hz * 1.18).min(20_000.0)
                         } else {
                             (state.master.lpf_hz * 0.84).max(240.0)
                         };
-                        hud_u32(state, "MSTR LPF", state.master.lpf_hz as u32, state.master.lpf_hz / 20_000.0, now_ms);
+                        hud_u32(
+                            state,
+                            "MSTR LPF",
+                            state.master.lpf_hz as u32,
+                            state.master.lpf_hz / 20_000.0,
+                            now_ms,
+                        );
                     }
                     2 => {
-                        state.master.lim_ceil_db = (state.master.lim_ceil_db + (d as f32) * 0.3).clamp(-9.0, -0.3);
+                        state.master.lim_ceil_db =
+                            (state.master.lim_ceil_db + (d as f32) * 0.3).clamp(-9.0, -0.3);
                         fmt_signed_db(state.master.lim_ceil_db, &mut s);
-                        state.set_hud("LIM CEIL", s.as_str(), (state.master.lim_ceil_db + 9.0) / 8.7, 0.86, now_ms);
+                        state.set_hud(
+                            "LIM CEIL",
+                            s.as_str(),
+                            (state.master.lim_ceil_db + 9.0) / 8.7,
+                            0.86,
+                            now_ms,
+                        );
                     }
                     _ => {
-                        state.master.makeup_db = (state.master.makeup_db + (d as f32) * 0.3).clamp(0.0, 9.0);
+                        state.master.makeup_db =
+                            (state.master.makeup_db + (d as f32) * 0.3).clamp(0.0, 9.0);
                         fmt_signed_db(state.master.makeup_db, &mut s);
-                        state.set_hud("MAKEUP", s.as_str(), state.master.makeup_db / 9.0, 0.29, now_ms);
+                        state.set_hud(
+                            "MAKEUP",
+                            s.as_str(),
+                            state.master.makeup_db / 9.0,
+                            0.29,
+                            now_ms,
+                        );
                     }
                 }
             }
@@ -710,62 +1100,104 @@ pub fn handle_encoder(
             let (steps, pulses) = {
                 let t = &mut state.tracks[tr];
                 match ki {
-                    0 => t.euclid_steps = (t.euclid_steps as i32 + d).clamp(4, MAX_STEPS as i32) as u8,
-                    1 => t.euclid_pulses = (t.euclid_pulses as i32 + d).clamp(0, t.euclid_steps as i32) as u8,
-                    2 => t.euclid_rot = ((t.euclid_rot as i32 + d).rem_euclid(t.euclid_steps.max(1) as i32)) as u8,
+                    0 => {
+                        t.euclid_steps =
+                            (t.euclid_steps as i32 + d).clamp(4, MAX_STEPS as i32) as u8
+                    }
+                    1 => {
+                        t.euclid_pulses =
+                            (t.euclid_pulses as i32 + d).clamp(0, t.euclid_steps as i32) as u8
+                    }
+                    2 => {
+                        t.euclid_rot = ((t.euclid_rot as i32 + d)
+                            .rem_euclid(t.euclid_steps.max(1) as i32))
+                            as u8
+                    }
                     _ => t.euclid_vel = (t.euclid_vel as i32 + d * 4).clamp(24, 127) as u8,
                 }
                 (t.euclid_steps, t.euclid_pulses)
             };
             Sequencer::euclid_generate(state, tr);
-            hud_u32(state, "EUCLID", pulses as u32, (pulses as f32) / (steps.max(1) as f32), now_ms);
+            hud_u32(
+                state,
+                "EUCLID",
+                pulses as u32,
+                (pulses as f32) / (steps.max(1) as f32),
+                now_ms,
+            );
         }
-        Screen::Scale => {
-            match ki {
-                0 => {
-                    state.scale_root = ((state.scale_root as i32 + d).rem_euclid(12)) as u8;
-                    state.set_hud("ROOT", NOTE_NAMES[state.scale_root as usize], (state.scale_root as f32) / 11.0, 0.0, now_ms);
-                }
-                1 => {
-                    state.scale_type = ((state.scale_type as i32 + d).rem_euclid(7)) as u8;
-                    state.set_hud("SCALE", SCALE_NAMES[state.scale_type as usize], (state.scale_type as f32) / 6.0, 0.16, now_ms);
-                }
-                2 => {
-                    state.chord_mode = ((state.chord_mode as i32 + d).rem_euclid(4)) as u8;
-                    const CN: [&str; 4] = ["OFF", "TRIAD", "7TH", "9TH"];
-                    state.set_hud("CHORD", CN[state.chord_mode as usize], (state.chord_mode as f32) / 3.0, 0.0, now_ms);
-                }
-                _ => {
-                    state.base_vel = (state.base_vel as i32 + d * 4).clamp(16, 127) as u8;
-                    hud_u32(state, "VEL", state.base_vel as u32, (state.base_vel as f32) / 127.0, now_ms);
-                }
+        Screen::Scale => match ki {
+            0 => {
+                state.scale_root = ((state.scale_root as i32 + d).rem_euclid(12)) as u8;
+                state.set_hud(
+                    "ROOT",
+                    NOTE_NAMES[state.scale_root as usize],
+                    (state.scale_root as f32) / 11.0,
+                    0.0,
+                    now_ms,
+                );
             }
-        }
-        Screen::FxRack => {
-            match ki {
-                0 => {
-                    let nc = ((state.tracks[tr].fx_chain as i32 + d).rem_euclid(4)) as u8;
-                    state.tracks[tr].fx_chain = nc;
-                    state.set_hud("FX CHAIN", crate::audio_graph::FACTORY_FX_NAMES[nc as usize], (nc as f32) / 3.0, 0.0, now_ms);
-                }
-                1 => {
-                    let v = clampf(state.tracks[tr].rev_send + df, 0.0, 1.0);
-                    state.tracks[tr].rev_send = v;
-                    hud_pct(state, "REV SEND", v, 0.25, now_ms);
-                }
-                2 => {
-                    let v = clampf(state.tracks[tr].dly_send + df, 0.0, 1.0);
-                    state.tracks[tr].dly_send = v;
-                    hud_pct(state, "DLY SEND", v, 0.15, now_ms);
-                }
-                _ => {
-                    let v = clampf(state.tracks[tr].cutoff + df, 0.05, 1.0);
-                    state.tracks[tr].cutoff = v;
-                    state.track_dirty[tr] = true;
-                    hud_pct(state, "CUTOFF", v, 0.72, now_ms);
-                }
+            1 => {
+                state.scale_type = ((state.scale_type as i32 + d).rem_euclid(7)) as u8;
+                state.set_hud(
+                    "SCALE",
+                    SCALE_NAMES[state.scale_type as usize],
+                    (state.scale_type as f32) / 6.0,
+                    0.16,
+                    now_ms,
+                );
             }
-        }
+            2 => {
+                state.chord_mode = ((state.chord_mode as i32 + d).rem_euclid(4)) as u8;
+                const CN: [&str; 4] = ["OFF", "TRIAD", "7TH", "9TH"];
+                state.set_hud(
+                    "CHORD",
+                    CN[state.chord_mode as usize],
+                    (state.chord_mode as f32) / 3.0,
+                    0.0,
+                    now_ms,
+                );
+            }
+            _ => {
+                state.base_vel = (state.base_vel as i32 + d * 4).clamp(16, 127) as u8;
+                hud_u32(
+                    state,
+                    "VEL",
+                    state.base_vel as u32,
+                    (state.base_vel as f32) / 127.0,
+                    now_ms,
+                );
+            }
+        },
+        Screen::FxRack => match ki {
+            0 => {
+                let nc = ((state.tracks[tr].fx_chain as i32 + d).rem_euclid(4)) as u8;
+                state.tracks[tr].fx_chain = nc;
+                state.set_hud(
+                    "FX CHAIN",
+                    crate::audio_graph::FACTORY_FX_NAMES[nc as usize],
+                    (nc as f32) / 3.0,
+                    0.0,
+                    now_ms,
+                );
+            }
+            1 => {
+                let v = clampf(state.tracks[tr].rev_send + df, 0.0, 1.0);
+                state.tracks[tr].rev_send = v;
+                hud_pct(state, "REV SEND", v, 0.25, now_ms);
+            }
+            2 => {
+                let v = clampf(state.tracks[tr].dly_send + df, 0.0, 1.0);
+                state.tracks[tr].dly_send = v;
+                hud_pct(state, "DLY SEND", v, 0.15, now_ms);
+            }
+            _ => {
+                let v = clampf(state.tracks[tr].cutoff + df, 0.05, 1.0);
+                state.tracks[tr].cutoff = v;
+                state.track_dirty[tr] = true;
+                hud_pct(state, "CUTOFF", v, 0.72, now_ms);
+            }
+        },
         Screen::Mixer => {
             let (vol, pan, rs, ds) = {
                 let t = &mut state.tracks[tr];
@@ -784,24 +1216,52 @@ pub fn handle_encoder(
                 _ => hud_pct(state, "DLY SEND", ds, 0.15, now_ms),
             }
         }
-        Screen::Global => {
-            match ki {
-                0 => { state.bpm = (state.bpm as i32 + d).clamp(40, 240) as u16; hud_u32(state, "BPM", state.bpm as u32, ((state.bpm - 40) as f32) / 200.0, now_ms); }
-                1 => { state.swing = (state.swing as i32 + d * 2).clamp(0, 75) as u8; hud_u32(state, "SWING %", state.swing as u32, (state.swing as f32) / 75.0, now_ms); }
-                2 => {
-                    state.palette = ((state.palette as i32 + d).rem_euclid(3)) as u8;
-                    state.set_hud("THEME", PALETTE_NAMES[state.palette as usize], (state.palette as f32) / 2.0, 0.0, now_ms);
-                }
-                _ => {
-                    state.midi_in_ch = ((state.midi_in_ch as i32 + d).rem_euclid(17)) as u8;
-                    if state.midi_in_ch == 0 {
-                        state.set_hud("MIDI CH", "OMNI", 0.0, 0.0, now_ms);
-                    } else {
-                        hud_u32(state, "MIDI CH", state.midi_in_ch as u32, (state.midi_in_ch as f32) / 16.0, now_ms);
-                    }
+        Screen::Global => match ki {
+            0 => {
+                state.bpm = (state.bpm as i32 + d).clamp(40, 240) as u16;
+                hud_u32(
+                    state,
+                    "BPM",
+                    state.bpm as u32,
+                    ((state.bpm - 40) as f32) / 200.0,
+                    now_ms,
+                );
+            }
+            1 => {
+                state.swing = (state.swing as i32 + d * 2).clamp(0, 75) as u8;
+                hud_u32(
+                    state,
+                    "SWING %",
+                    state.swing as u32,
+                    (state.swing as f32) / 75.0,
+                    now_ms,
+                );
+            }
+            2 => {
+                state.palette = ((state.palette as i32 + d).rem_euclid(3)) as u8;
+                state.set_hud(
+                    "THEME",
+                    PALETTE_NAMES[state.palette as usize],
+                    (state.palette as f32) / 2.0,
+                    0.0,
+                    now_ms,
+                );
+            }
+            _ => {
+                state.midi_in_ch = ((state.midi_in_ch as i32 + d).rem_euclid(17)) as u8;
+                if state.midi_in_ch == 0 {
+                    state.set_hud("MIDI CH", "OMNI", 0.0, 0.0, now_ms);
+                } else {
+                    hud_u32(
+                        state,
+                        "MIDI CH",
+                        state.midi_in_ch as u32,
+                        (state.midi_in_ch as f32) / 16.0,
+                        now_ms,
+                    );
                 }
             }
-        }
+        },
         Screen::Seq => {
             let (cut, res, slen) = {
                 let t = &mut state.tracks[tr];
@@ -820,12 +1280,27 @@ pub fn handle_encoder(
                     hud_pct(state, "CUTOFF", cut, 0.72, now_ms);
                 }
                 1 => hud_pct(state, "RES", res, 0.14, now_ms),
-                2 => hud_u32(state, "PAT LEN", slen as u32, (slen as f32) / (MAX_STEPS as f32), now_ms),
+                2 => hud_u32(
+                    state,
+                    "PAT LEN",
+                    slen as u32,
+                    (slen as f32) / (MAX_STEPS as f32),
+                    now_ms,
+                ),
                 _ => {
                     state.bpm = (state.bpm as i32 + d).clamp(40, 240) as u16;
-                    hud_u32(state, "BPM", state.bpm as u32, ((state.bpm - 40) as f32) / 200.0, now_ms);
+                    hud_u32(
+                        state,
+                        "BPM",
+                        state.bpm as u32,
+                        ((state.bpm - 40) as f32) / 200.0,
+                        now_ms,
+                    );
                 }
             }
+        }
+        Screen::Edit if state.edit_sec != EditSection::Global => {
+            edit_section_knob(state, tr, ki, d, df, now_ms);
         }
         _ => {
             // Home / Edit / Session / Save / Mutate: KNOB1..4 edit all 8 engine params (Page A/B!)
@@ -835,10 +1310,16 @@ pub fn handle_encoder(
                 let v = clampf(t.eng_p[p_idx] + df, 0.0, 1.0);
                 t.eng_p[p_idx] = v;
                 if matches!(t.engine, ENG_FM_SYNTH | ENG_ADDITIVE | ENG_RESONATOR) {
-                    if p_idx == 6 { t.cutoff = v; }
+                    if p_idx == 6 {
+                        t.cutoff = v;
+                    }
                 } else {
-                    if p_idx == 2 { t.cutoff = v; }
-                    if p_idx == 3 { t.res = v; }
+                    if p_idx == 2 {
+                        t.cutoff = v;
+                    }
+                    if p_idx == 3 {
+                        t.res = v;
+                    }
                 }
                 (engine_param_name(t.engine, p_idx), v, t.cutoff)
             };
@@ -859,6 +1340,161 @@ fn shape_velocity(raw: u8) -> u8 {
     (curved * 127.0).clamp(18.0, 127.0) as u8
 }
 
+/// KNOB1..4 on the `OP1`..`OP4` and `PIT` EDIT sections.
+fn edit_section_knob(state: &mut GlobalState, tr: usize, ki: usize, d: i32, df: f32, now_ms: u32) {
+    let sec = state.edit_sec;
+    if let Some(op) = sec.op_index() {
+        if state.tracks[tr].engine != ENG_FM_SYNTH {
+            state.set_toast("OPS: FM4 TRACKS", now_ms);
+            return;
+        }
+        let param = OpParam::ALL[ki.min(3)];
+        let step = if param == OpParam::Ratio {
+            (d as f32) / FM_RATIOS.len() as f32
+        } else {
+            df
+        };
+        let v = {
+            let slot = state.tracks[tr].fm_op_mut(op, param);
+            *slot = clampf(*slot + step, 0.0, 1.0);
+            *slot
+        };
+        state.track_dirty[tr] = true;
+        if param == OpParam::Ratio {
+            let r = fm_ratio_of(v);
+            let mut b = [0u8; 8];
+            let n = if r < 1.0 {
+                b[..3].copy_from_slice(b"0.5");
+                3
+            } else if (r - (r as u32) as f32) > 0.1 {
+                let n = fmt_u32(r as u32, &mut b);
+                b[n..n + 2].copy_from_slice(b".5");
+                n + 2
+            } else {
+                fmt_u32(r as u32, &mut b)
+            };
+            b[n] = b'x';
+            state.set_hud(
+                "RATIO",
+                core::str::from_utf8(&b[..=n]).unwrap_or("1x"),
+                v,
+                0.0,
+                now_ms,
+            );
+        } else {
+            hud_pct(state, param.label(), v, 0.5, now_ms);
+        }
+        return;
+    }
+    if sec == EditSection::Pitch {
+        let t = &mut state.tracks[tr];
+        match ki {
+            0 => t.tune_semi = (i32::from(t.tune_semi) + d).clamp(-24, 24) as i8,
+            1 => t.fine_cents = (i32::from(t.fine_cents) + d * 2).clamp(-50, 50) as i8,
+            2 => t.glide = clampf(t.glide + df, 0.0, 1.0),
+            _ => t.bend_range = (i32::from(t.bend_range) + d).clamp(1, 12) as u8,
+        }
+        let (tune, fine, glide, bend) = (t.tune_semi, t.fine_cents, t.glide, t.bend_range);
+        state.track_dirty[tr] = true;
+        match ki {
+            0 => hud_signed(
+                state,
+                "TUNE ST",
+                i32::from(tune),
+                (f32::from(tune) + 24.0) / 48.0,
+                now_ms,
+            ),
+            1 => hud_signed(
+                state,
+                "FINE CT",
+                i32::from(fine),
+                (f32::from(fine) + 50.0) / 100.0,
+                now_ms,
+            ),
+            2 => hud_pct(state, "GLIDE", glide, 0.0, now_ms),
+            _ => hud_u32(
+                state,
+                "BEND ST",
+                u32::from(bend),
+                f32::from(bend) / 12.0,
+                now_ms,
+            ),
+        }
+    }
+}
+
+fn hud_signed(state: &mut GlobalState, name: &str, v: i32, norm: f32, now_ms: u32) {
+    let mut b = [0u8; 12];
+    b[0] = if v < 0 { b'-' } else { b'+' };
+    let n = fmt_u32(v.unsigned_abs(), &mut b[1..]) + 1;
+    state.set_hud(
+        name,
+        core::str::from_utf8(&b[..n]).unwrap_or("0"),
+        norm,
+        0.5,
+        now_ms,
+    );
+}
+
+/// Printed `MONO` / `POLY` keys: switch the current track's voice mode.
+fn set_voice_mode(state: &mut GlobalState, mono: bool, now_ms: u32) {
+    let tr = state.cur_track as usize;
+    if is_drum_engine(state.tracks[tr].engine) {
+        state.set_toast("DRUM KITS STAY POLY", now_ms);
+        return;
+    }
+    state.tracks[tr].mono = u8::from(mono);
+    state.track_dirty[tr] = true;
+    state.set_toast(if mono { "MONO LEGATO" } else { "POLY" }, now_ms);
+}
+
+/// Whether black keys act as labeled function keys (not notes) on `screen`.
+const fn black_keys_are_functions(screen: Screen) -> bool {
+    matches!(
+        screen,
+        Screen::Edit | Screen::Seq | Screen::Euclid | Screen::Mixer | Screen::Perform
+    )
+}
+
+/// Handle a black key by its printed legend; returns `true` when consumed.
+///
+/// - `GLO` held, any screen: `OP1`..`GLO` open that EDIT section, `MONO`/`POLY` set voice mode.
+/// - EDIT: `OP1`..`GLO` pick the section (like the stock firmware), `MONO`/`POLY` voice mode.
+/// - Seq/Euclid/Mixer/Perform: `MONO`/`POLY` voice mode (keys 1-8 stay track shortcuts).
+fn handle_black_legend(state: &mut GlobalState, bi: usize, now_ms: u32) -> bool {
+    let functional = state.shift_held || black_keys_are_functions(state.screen);
+    if !functional {
+        return false;
+    }
+    match bi {
+        BLACK_MONO => set_voice_mode(state, true, now_ms),
+        BLACK_POLY => set_voice_mode(state, false, now_ms),
+        _ if state.shift_held || state.screen == Screen::Edit => {
+            let Some(sec) = EditSection::from_black_key(bi) else {
+                return state.screen == Screen::Edit;
+            };
+            let tr = state.cur_track as usize;
+            if !sec.available_for(state.tracks[tr].engine) {
+                state.set_toast(
+                    if sec.op_index().is_some() {
+                        "OPS: FM4 TRACKS"
+                    } else {
+                        "4-OP ENGINE"
+                    },
+                    now_ms,
+                );
+                return true;
+            }
+            state.screen = Screen::Edit;
+            state.edit_sec = sec;
+            state.edit_page = state.tracks[tr].knob_page;
+            state.set_toast(sec.label(), now_ms);
+        }
+        _ => return false,
+    }
+    true
+}
+
 /// Handle piano key press (`key_idx: 0..26`, `velocity: 1..127`).
 pub fn handle_key_press(
     state: &mut GlobalState,
@@ -872,6 +1508,18 @@ pub fn handle_key_press(
     let w = white_index_of_key(key_idx);
     let bk = black_index_of_key(key_idx);
     let vel = shape_velocity(velocity);
+
+    if let Some(bi) = bk {
+        let holding_step = state.screen == Screen::Seq && state.held_step_key >= 0;
+        if !holding_step && handle_black_legend(state, bi, now_ms) {
+            state.black_fn_mask |= 1 << bi;
+            return;
+        }
+        // Track shortcuts / step tools below also consume black keys on function screens.
+        if black_keys_are_functions(state.screen) && (bi < NTRACKS || holding_step) {
+            state.black_fn_mask |= 1 << bi;
+        }
+    }
 
     match state.screen {
         Screen::Seq => {
@@ -897,7 +1545,8 @@ pub fn handle_key_press(
                     let tr = state.cur_track as usize;
                     let pat = (state.scene_idx as usize) % NPATTERNS;
                     let len = (state.tracks[tr].step_len as usize).clamp(1, MAX_STEPS);
-                    let si = ((state.seq_page as usize) * 16 + (state.held_step_key as usize)) % len;
+                    let si =
+                        ((state.seq_page as usize) * 16 + (state.held_step_key as usize)) % len;
                     let accent = {
                         let st = &mut state.steps[tr][pat][si];
                         if bi == 0 {
@@ -989,13 +1638,27 @@ pub fn handle_key_press(
             if let Some(wi) = w {
                 if wi < NTRACKS {
                     state.tracks[wi].mute ^= 1;
-                    state.set_toast(if state.tracks[wi].mute != 0 { "TRACK MUTED" } else { "TRACK ON" }, now_ms);
+                    state.set_toast(
+                        if state.tracks[wi].mute != 0 {
+                            "TRACK MUTED"
+                        } else {
+                            "TRACK ON"
+                        },
+                        now_ms,
+                    );
                     return;
                 }
                 let si = wi - NTRACKS;
                 if si < NTRACKS {
                     state.tracks[si].solo ^= 1;
-                    state.set_toast(if state.tracks[si].solo != 0 { "TRACK SOLO" } else { "SOLO OFF" }, now_ms);
+                    state.set_toast(
+                        if state.tracks[si].solo != 0 {
+                            "TRACK SOLO"
+                        } else {
+                            "SOLO OFF"
+                        },
+                        now_ms,
+                    );
                     return;
                 }
             }
@@ -1022,7 +1685,14 @@ pub fn handle_key_press(
                 if wi < 12 {
                     let tr = wi - 4;
                     state.tracks[tr].mute ^= 1;
-                    state.set_toast(if state.tracks[tr].mute != 0 { "TRACK MUTED" } else { "TRACK ON" }, now_ms);
+                    state.set_toast(
+                        if state.tracks[tr].mute != 0 {
+                            "TRACK MUTED"
+                        } else {
+                            "TRACK ON"
+                        },
+                        now_ms,
+                    );
                     return;
                 }
                 const QUICK_FX: [u32; 4] = [PFX_REP_16, PFX_TAPE_STOP, PFX_HPF_SWEEP, PFX_WASH];
@@ -1046,7 +1716,14 @@ pub fn handle_key_press(
                 }
                 if wi == 15 {
                     state.song_mode = !state.song_mode;
-                    state.set_toast(if state.song_mode { "SONG MODE ON" } else { "SONG MODE OFF" }, now_ms);
+                    state.set_toast(
+                        if state.song_mode {
+                            "SONG MODE ON"
+                        } else {
+                            "SONG MODE OFF"
+                        },
+                        now_ms,
+                    );
                     return;
                 }
             }
@@ -1065,11 +1742,26 @@ pub fn handle_key_press(
         Screen::Save => {
             if let Some(wi) = w {
                 match wi {
-                    0 => { state.save_req = Some(0); state.set_toast("SAVE SLOT 1", now_ms); }
-                    1 => { state.save_req = Some(1); state.set_toast("SAVE SLOT 2", now_ms); }
-                    2 => { state.load_req = Some(0); state.set_toast("LOAD SLOT 1", now_ms); }
-                    3 => { state.load_req = Some(1); state.set_toast("LOAD SLOT 2", now_ms); }
-                    4 => { state.reset_req = true; state.set_toast("MONKEY BUSINESS!", now_ms); }
+                    0 => {
+                        state.save_req = Some(0);
+                        state.set_toast("SAVE SLOT 1", now_ms);
+                    }
+                    1 => {
+                        state.save_req = Some(1);
+                        state.set_toast("SAVE SLOT 2", now_ms);
+                    }
+                    2 => {
+                        state.load_req = Some(0);
+                        state.set_toast("LOAD SLOT 1", now_ms);
+                    }
+                    3 => {
+                        state.load_req = Some(1);
+                        state.set_toast("LOAD SLOT 2", now_ms);
+                    }
+                    4 => {
+                        state.reset_req = true;
+                        state.set_toast("MONKEY BUSINESS!", now_ms);
+                    }
                     _ => {}
                 }
                 return;
@@ -1093,7 +1785,11 @@ pub fn handle_key_press(
         }
     } else {
         let base = state.octave * 12 + 29 + key_idx; // F3..G5 at oct=2
-        (scale_quantize(state.scale_root, state.scale_type, base.clamp(24, 108)), 0, vel)
+        (
+            scale_quantize(state.scale_root, state.scale_type, base.clamp(24, 108)),
+            0,
+            vel,
+        )
     };
 
     if state.arp.on && !is_drum {
@@ -1168,17 +1864,13 @@ pub fn handle_key_release(
             return;
         }
     }
-    if let Some(bi) = bk
-        && bi < NTRACKS
-    {
-        if state.screen == Screen::Perform {
-            if (state.perf_mute_saved & (1 << bi)) != 0 {
-                state.perf_mute_saved &= !(1 << bi);
-                state.tracks[bi].mute = 0;
-            }
-            return;
+    if let Some(bi) = bk {
+        if bi < NTRACKS && (state.perf_mute_saved & (1 << bi)) != 0 {
+            state.perf_mute_saved &= !(1 << bi);
+            state.tracks[bi].mute = 0;
         }
-        if matches!(state.screen, Screen::Seq | Screen::Euclid | Screen::Mixer) {
+        if (state.black_fn_mask & (1 << bi)) != 0 {
+            state.black_fn_mask &= !(1 << bi);
             return;
         }
     }
@@ -1193,13 +1885,29 @@ pub fn handle_key_release(
         let eng = state.tracks[tr].engine;
         graph.note_off(tr, eng, note);
         if state.chord_mode > 0 {
-            graph.note_off(tr, eng, scale_degree_offset(state.scale_root, state.scale_type, note, 2));
-            graph.note_off(tr, eng, scale_degree_offset(state.scale_root, state.scale_type, note, 4));
+            graph.note_off(
+                tr,
+                eng,
+                scale_degree_offset(state.scale_root, state.scale_type, note, 2),
+            );
+            graph.note_off(
+                tr,
+                eng,
+                scale_degree_offset(state.scale_root, state.scale_type, note, 4),
+            );
             if state.chord_mode >= 2 {
-                graph.note_off(tr, eng, scale_degree_offset(state.scale_root, state.scale_type, note, 6));
+                graph.note_off(
+                    tr,
+                    eng,
+                    scale_degree_offset(state.scale_root, state.scale_type, note, 6),
+                );
             }
             if state.chord_mode >= 3 {
-                graph.note_off(tr, eng, scale_degree_offset(state.scale_root, state.scale_type, note, 8));
+                graph.note_off(
+                    tr,
+                    eng,
+                    scale_degree_offset(state.scale_root, state.scale_type, note, 8),
+                );
             }
         }
     }
@@ -1303,18 +2011,32 @@ pub fn compute_led_frame(state: &GlobalState, now_ms: u32) -> LedFrame {
         // OCT- / OCT+ indicate octave offset, Seq bar page, or Song bounds
         match state.screen {
             Screen::Seq => {
-                if state.seq_page > 0 { f.btn_bright |= 1 << (Btn::OctDown as u16); }
-                if state.seq_page + 1 < (MAX_STEPS / 16) as u8 { f.btn_bright |= 1 << (Btn::OctUp as u16); }
+                if state.seq_page > 0 {
+                    f.btn_bright |= 1 << (Btn::OctDown as u16);
+                }
+                if state.seq_page + 1 < (MAX_STEPS / 16) as u8 {
+                    f.btn_bright |= 1 << (Btn::OctUp as u16);
+                }
             }
             Screen::Song => {
-                if state.song_pos > 0 { f.btn_dim |= 1 << (Btn::OctDown as u16); }
-                if state.song_pos + 1 < state.song_len { f.btn_dim |= 1 << (Btn::OctUp as u16); }
+                if state.song_pos > 0 {
+                    f.btn_dim |= 1 << (Btn::OctDown as u16);
+                }
+                if state.song_pos + 1 < state.song_len {
+                    f.btn_dim |= 1 << (Btn::OctUp as u16);
+                }
             }
             _ => {
-                if state.octave < 2 { f.btn_bright |= 1 << (Btn::OctDown as u16); }
-                else if state.octave > 0 { f.btn_dim |= 1 << (Btn::OctDown as u16); }
-                if state.octave > 2 { f.btn_bright |= 1 << (Btn::OctUp as u16); }
-                else if state.octave < 4 { f.btn_dim |= 1 << (Btn::OctUp as u16); }
+                if state.octave < 2 {
+                    f.btn_bright |= 1 << (Btn::OctDown as u16);
+                } else if state.octave > 0 {
+                    f.btn_dim |= 1 << (Btn::OctDown as u16);
+                }
+                if state.octave > 2 {
+                    f.btn_bright |= 1 << (Btn::OctUp as u16);
+                } else if state.octave < 4 {
+                    f.btn_dim |= 1 << (Btn::OctUp as u16);
+                }
             }
         }
     }
@@ -1329,7 +2051,9 @@ pub fn compute_led_frame(state: &GlobalState, now_ms: u32) -> LedFrame {
             let ph = (state.cur_step as usize) % len;
             for wi in 0..16 {
                 let si = base + wi;
-                if si >= MAX_STEPS { continue; }
+                if si >= MAX_STEPS {
+                    continue;
+                }
                 let st = state.steps[tr][pat][si];
                 let kbit = 1u32 << key_of_white(wi);
                 if (state.playing && ph == si) || state.held_step_key == wi as i8 {
@@ -1350,7 +2074,11 @@ pub fn compute_led_frame(state: &GlobalState, now_ms: u32) -> LedFrame {
                 let mbit = 1u32 << key_of_white(wi);
                 let sbit = 1u32 << key_of_white(8 + wi);
                 if t.mute == 0 {
-                    if t.level > 0.14 { f.key_bright |= mbit; } else { f.key_dim |= mbit; }
+                    if t.level > 0.14 {
+                        f.key_bright |= mbit;
+                    } else {
+                        f.key_dim |= mbit;
+                    }
                 }
                 if t.solo != 0 {
                     f.key_bright |= sbit;
@@ -1361,9 +2089,7 @@ pub fn compute_led_frame(state: &GlobalState, now_ms: u32) -> LedFrame {
         Screen::Session => {
             for sc in 0..NPATTERNS {
                 let bit = 1u32 << key_of_white(sc);
-                if state.scene_idx as usize == sc
-                    || (state.queued_scene == sc as i8 && fast_on)
-                {
+                if state.scene_idx as usize == sc || (state.queued_scene == sc as i8 && fast_on) {
                     f.key_bright |= bit;
                 } else {
                     f.key_dim |= bit;
@@ -1419,9 +2145,26 @@ pub fn compute_led_frame(state: &GlobalState, now_ms: u32) -> LedFrame {
         Screen::Mutate => {
             f.key_bright |= 1u32 << key_of_white((state.mutate_sel as usize).min(6));
         }
+        Screen::Edit => {
+            // Stock-firmware style: selectable OP/PIT/GLO keys blink, the active section is solid.
+            let engine = state.tracks[state.cur_track as usize].engine;
+            for bi in 0..=EditSection::Global.black_key() {
+                let Some(sec) = EditSection::from_black_key(bi) else {
+                    continue;
+                };
+                let bit = 1u32 << key_of_black(bi);
+                if sec == state.edit_sec {
+                    f.key_bright |= bit;
+                } else if sec.available_for(engine) && slow_on {
+                    f.key_dim |= bit;
+                }
+            }
+            f.key_bright |= state.held_notes_mask;
+        }
         Screen::Save => {
             f.key_bright |= 1u32 << key_of_white((state.save_slot as usize).min(1));
-            f.key_dim |= (1u32 << key_of_white(2)) | (1u32 << key_of_white(3)) | (1u32 << key_of_white(4));
+            f.key_dim |=
+                (1u32 << key_of_white(2)) | (1u32 << key_of_white(3)) | (1u32 << key_of_white(4));
         }
         Screen::Scale => {
             for ki in 0..27u8 {
@@ -1450,6 +2193,20 @@ pub fn compute_led_frame(state: &GlobalState, now_ms: u32) -> LedFrame {
                 }
             }
             f.key_bright |= state.held_notes_mask | state.seq_lit_mask;
+        }
+    }
+
+    // MONO / POLY keys show the current track's voice mode wherever they are function keys.
+    if black_keys_are_functions(state.screen) {
+        let t = &state.tracks[state.cur_track as usize];
+        if !is_drum_engine(t.engine) {
+            let bi = if t.mono != 0 { BLACK_MONO } else { BLACK_POLY };
+            let bit = 1u32 << key_of_black(bi);
+            if state.screen == Screen::Edit {
+                f.key_bright |= bit;
+            } else {
+                f.key_dim |= bit;
+            }
         }
     }
 
