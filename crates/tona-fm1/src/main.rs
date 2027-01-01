@@ -58,8 +58,8 @@ mod app {
 
     const AUDIO_FRAMES: usize = BLOCK_FRAMES; // 256 frames per DMA half (5.80 ms @ 44.1 kHz)
     const AUDIO_BLOCK_TICKS: u32 = (AUDIO_FRAMES as u32) * FRAME_RATE.1;
-    const AUDIO_FX_BUDGET_TICKS: u32 = (AUDIO_BLOCK_TICKS * 36) / 100;
-    const AUDIO_SLOT_BUDGET_TICKS: u32 = (AUDIO_BLOCK_TICKS * 23) / 100;
+    const AUDIO_FX_BUDGET_TICKS: u32 = (AUDIO_BLOCK_TICKS * 30) / 100;
+    const AUDIO_SLOT_BUDGET_TICKS: u32 = (AUDIO_BLOCK_TICKS * 18) / 100;
     const Q23_MIN: i32 = -(1 << 23);
     const Q23_MAX: i32 = (1 << 23) - 1;
 

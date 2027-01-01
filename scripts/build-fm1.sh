@@ -2,15 +2,28 @@
 set -euo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
-FM1_RUST="${FM1_RUST:-/home/antigravity/fm1-rust}"
+if [[ -z "${FM1_RUST:-}" ]]; then
+    if [[ -d "$ROOT/../fm1-rust" ]]; then
+        FM1_RUST="$ROOT/../fm1-rust"
+    else
+        FM1_RUST="/home/antigravity/fm1-rust"
+    fi
+fi
 TC_RUSTC="${RUSTC:-/home/antigravity/fm1-toolchain/pi32v2-rustc/bin/rustc}"
 TC_LLVM="${PI32V2_BIN:-/home/antigravity/fm1-toolchain/pi32v2-llvm/bin}"
-FM1_CLI="${FM1_CLI:-$FM1_RUST/target/release/fm1}"
+if [[ -z "${FM1_CLI:-}" ]]; then
+    if [[ -x "$FM1_RUST/target/release/fm1" ]]; then
+        FM1_CLI="$FM1_RUST/target/release/fm1"
+    else
+        FM1_CLI="$(command -v fm1)"
+    fi
+fi
 
 export RUSTC="$TC_RUSTC"
 export PI32V2_BIN="$TC_LLVM"
 export RUSTC_BOOTSTRAP=1
 export CARGO_TARGET_PI32V2_NONE_LINKER="$FM1_RUST/fm1/scripts/pi32v2-ld.sh"
+unset CARGO_TARGET_PI32V2_NONE_RUSTFLAGS
 
 FEATURES="${1:-}"
 EXTRA_ARGS=()
@@ -20,6 +33,10 @@ if [[ "$FEATURES" == "flash-storage" ]]; then
     LD_SCRIPTS="-C link-arg=-L$FM1_RUST/fm1-assets -C link-arg=-L$FM1_RUST/fm1/runtime -C link-arg=-Tfm1-assets.ld -C link-arg=-Tfm1-storage.x -C link-arg=--emit-relocs"
 else
     EXTRA_ARGS=(--no-default-features)
+fi
+
+if [[ "${FM1_LOCKED:-1}" != "0" ]]; then
+    EXTRA_ARGS=(--locked "${EXTRA_ARGS[@]}")
 fi
 
 export RUSTFLAGS="-Dlinker-messages $LD_SCRIPTS -C llvm-args=-pi32v2-large-program=true"

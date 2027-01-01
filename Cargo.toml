@@ -4,7 +4,6 @@ members = [
     "crates/tona-core",
     "crates/tona-fm1",
 ]
-exclude = ["vendor/tonband"]
 default-members = ["crates/tona-core"]
 
 [workspace.package]
@@ -12,6 +11,9 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
+
+[workspace.dependencies]
+tonband = { git = "https://github.com/domenukk/tona", branch = "main", default-features = false }
 
 [profile.dev]
 opt-level = 1
@@ -43,9 +45,6 @@ opt-level = 2
 
 [profile.firmware.package.wide]
 opt-level = 2
-
-[patch.crates-io]
-tonband = { path = "vendor/tonband" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

@@ -2718,10 +2718,8 @@ impl TonaGraph {
             }
         }
 
-        let fx_hot = fx_budget_hot();
-
         // Stereo quadrature chorus on synth bus (only when enabled, sounding, budget ok, and shed_level < 2)
-        if !fx_hot && state.fx.cho_mix > 0 && self.shed_level < 2 && any_eng_audio {
+        if !fx_budget_hot() && state.fx.cho_mix > 0 && self.shed_level < 2 && any_eng_audio {
             self.chorus.process_stereo_in_place(
                 math,
                 (state.fx.cho_mix as f32) * 0.01,
@@ -2742,7 +2740,7 @@ impl TonaGraph {
         } else {
             (state.fx.rev_mix as f32) * 0.01 * 0.80
         };
-        if !fx_hot && rev_amt > 0.01 && self.shed_level < 2 && self.rev_tail_blocks > 0 {
+        if !fx_budget_hot() && rev_amt > 0.01 && self.shed_level < 2 && self.rev_tail_blocks > 0 {
             if wash_on {
                 for i in 0..ns {
                     self.rev_l[i] += self.mix_l[i] * 0.45;
@@ -2764,7 +2762,7 @@ impl TonaGraph {
             self.dly_tail_blocks = self.dly_tail_blocks.saturating_sub(1);
         }
         let dly_amt = (state.fx.dly_mix as f32) * 0.01 * 0.65;
-        if !fx_hot && dly_amt > 0.01 && self.shed_level < 2 && self.dly_tail_blocks > 0 {
+        if !fx_budget_hot() && dly_amt > 0.01 && self.shed_level < 2 && self.dly_tail_blocks > 0 {
             self.aux_delay.process_stereo_pure_wet(
                 &self.dly_l[..ns],
                 &self.dly_r[..ns],
@@ -2798,7 +2796,7 @@ impl TonaGraph {
         }
 
         let pfx_active = state.perf_fx_mask != 0 || self.perform_fx.tape_speed < 0.999;
-        let tape_active = !fx_hot
+        let tape_active = !fx_budget_hot()
             && state.master.tape_sat > 0.01
             && self.shed_level == 0
             && (any_eng_audio || self.rev_tail_blocks > 0 || self.dly_tail_blocks > 0);

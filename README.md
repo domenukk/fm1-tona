@@ -1,6 +1,10 @@
 # fm1-tona
 
+[![CI](https://github.com/domenukk/fm1-tona/actions/workflows/ci.yml/badge.svg)](https://github.com/domenukk/fm1-tona/actions/workflows/ci.yml)
+
 A cute pocket groovebox firmware for the **M-VAVE FM-1**, powered by **tonband**. It boots straight into a jam (*"Monkey Business"*), never clips, and is drawn for the FM-1's real 1.54" screen: big words, icons and a dancing ape instead of tiny menus.
+
+Download ready-to-flash **`fm1-tona.fwsc`** builds from [GitHub Releases](https://github.com/domenukk/fm1-tona/releases).
 
 ![fm1-tona Home screen](docs/screenshots/home.png)
 
@@ -70,7 +74,7 @@ Outputs in `target/firmware/`:
 - `fm1-tona_xip.bin` — XIP image with 32-byte `app_area_head` header for `fm1-live --bin`
 - `fm1-tona.bin` / `fm1-tona.elf`
 
-To flash real hardware, hold **`OCT-` + `OCT+`** for 2 seconds to enter USB download mode and flash `target/firmware/fm1-tona.fwsc` with M-Flasher.
+To flash real hardware, hold **`OCT-` + `OCT+`** for 2 seconds to enter USB download mode and flash `fm1-tona.fwsc` (either built locally or downloaded from [GitHub Releases](https://github.com/domenukk/fm1-tona/releases)) with M-Flasher.
 
 ### Host Tests & Checks
 ```bash
@@ -82,19 +86,8 @@ cargo run -p tona-core --release --example screens   # every screen -> target/sc
 
 ### Run in `fm1-live`
 ```bash
-# 6 s headless benchmark playing Monkey Business
-FM1_BENCH_KEYS="600:PLAY,660:PLAY^" \
-FM1_BENCH_WAV=build/monkey_business.raw \
-/home/antigravity/fm1-emu/target/release/fm1-live \
-  --bin target/firmware/fm1-tona_xip.bin --entry 0x02000120 --bench 6000
-
-# Verify stereo audio quality
-python3 tests/check_audio.py build/monkey_business.raw build/monkey_business.wav
-
-# Strict alignment/trap hardware audit
-FM1_STRICT=1 FM1_STRICT_LOG=1 FM1_BENCH_KEYS="600:PLAY,660:PLAY^" \
-/home/antigravity/fm1-emu/target/release/fm1-live \
-  --bin target/firmware/fm1-tona_xip.bin --entry 0x02000120 --bench 2200
+# Full headless QA suite (6 s benchmark, 20 s interactive torture, Audio QA, strict trap audit)
+./tests/emulator_qa.sh
 ```
 
 > **Flash storage note:** `fm1::storage` reserves 2 double-buffered CRC32-protected `4 KiB` project slots via `fm1-storage.x`. In `fm1-live --bin`, the emulator skips AC791N `SFC` boot register setup (`SFC & 1`, `SFC_BASE == 0x4000`), so `SAVE` safely reports `FLASH UNAVAIL`. On real hardware flashed with `fm1-tona.fwsc`, the bootloader configures both `SFC` and `app_area_head`.
@@ -106,18 +99,18 @@ FM1_STRICT=1 FM1_STRICT_LOG=1 FM1_BENCH_KEYS="600:PLAY,660:PLAY^" \
 
 - **Language & Heritage:** Pure `#![no_std]` + `alloc` Rust (`crates/tona-core`, `crates/tona-fm1`), running on M-VAVE FM-1 (JieLi AC791N / WL82, 240 MHz PI32v2, `fprev1` FPU, `JL_EQ`, `JL_FFT`, ST7789 240×240 LCD, TRS MIDI IN). UI concepts and `"Monkey Business"` adapted from [`rp2350_sampler_firmware`](https://github.com/domenukk/rp2350_sampler_firmware).
 - **Real `tonband 0.2.2` engines:** Direct `GraphNode` runner (`TonaGraph`) driving `SamplerNode` (T1), `PolySynthNode` (T2), `DrumMachineNode::with_config` (T3), `SynthNode` (T4), and `FmSynthNode` (T5), plus per-track `BitcrusherNode` + `LofiFilter`, `StereoChorusNode`, Dattorro `PlateReverbNode`, `AuxDelayNode`, `PerformFxNode`, `TapeWarmthNode`, async ping-pong `JL_EQ`, and a 32-sample lookahead `MasterLimiterNode` (always on).
-- **Hybrid DSP pipeline:** Half-rate (`22,058.8 Hz`) synthesis/aux lifted via 2× linear upsampling to full `44,117.6 Hz` (`256` frames / `5.80 ms` per `ALNK0` DMA half) for `PerformFx`, `Tape`, `JL_EQ`, `MasterLimiter`, scope, and `JL_FFT`, protected by a two-tier cycle budget guard (`23%` slot / `36%` FX).
+- **Hybrid DSP pipeline:** Half-rate (`22,058.8 Hz`) synthesis/aux lifted via 2× linear upsampling to full `44,117.6 Hz` (`256` frames / `5.80 ms` per `ALNK0` DMA half) for `PerformFx`, `Tape`, `JL_EQ`, `MasterLimiter`, scope, and `JL_FFT`, protected by a two-tier cycle budget guard (`18%` slot / `30%` FX, re-checked before each aux stage and tape warmth).
 - **Lock-free RTICX tasks:** Priority 4 `ALNK0` audio (exclusive `TonaCore`), Priority 3 `TIMER5` panel/LED PWM (10 kHz), Priority 1 `SPI1` + async draw (`JL_FFT`, dirty-strip LCD DMA, `UART1` TRS MIDI IN, flash `SAVE`/`LOAD`).
-- **Upstream `tonband` patch:** Opt-in `mcu-lite` feature and strongly typed `DrumMachineConfig` / `DrumOutputMode` exported as [`tonband-mcu-lite.patch`](./tonband-mcu-lite.patch) and submitted in [`domenukk/tona#1`](https://github.com/domenukk/tona/pull/1).
+- **Upstream `tonband` directly from git:** Pulls `tonband` straight from [`domenukk/tona`](https://github.com/domenukk/tona) (`main`, locked at `f6eb03b9`) with the merged `mcu-lite` feature ([`domenukk/tona#1`](https://github.com/domenukk/tona/pull/1)) — zero local vendoring or patches.
 
 | Metric | Value |
 | :--- | :--- |
-| **Firmware `text` / `data` / `bss`** | `697,686 B` / `0 B` / `454,948 B` |
-| **Flash usage (`flash-storage`)** | ~`682 KiB` app image, **~`192 KiB` free** |
-| **Host tests / Clippy / `mcu-lite`** | `tona-core`: **`13/13`** unit tests (incl. black-key legends → engine params, save v2→v3 compatibility) + `heap_audit`, `0` clippy warnings (`-D warnings`), `mcu-lite` check clean |
-| **6 s `"Monkey Business"` (`fm1-live`)** | **`starved: 0`** · **`steady: 1.48x` real time** · `263,424` frames |
-| **6 s Audio QA (`check_audio.py`)** | **`AUDIO QA: PASS`** · RMS `-21.94 / -22.39 dBFS` (`-22.17 dBFS` avg) · Peak **`-5.22 dBFS`** · DC **`0.00001`** · Stereo diff `-31.90 dBFS` (`0.02541`) |
-| **20 s interactive torture (`fm1-live`)** | Every page + black-key legends (OP2 ratio, PIT tune/glide, MONO/POLY, GLO), live FM notes with glide, Mixer/Perform/Session/LFO/ENV while playing: **`starved: 0`** · `steady: 1.47x` · `881,152` frames · **`AUDIO QA: PASS`** (Peak `-3.61 dBFS`, RMS `-21.93 dBFS`) |
+| **Firmware `text` / `data` / `bss`** | `681,478 B` / `0 B` / `455,268 B` |
+| **Flash usage (`flash-storage`)** | `app.bin = 681,448 B` (~`665 KiB`), **`212,992 B` (`208 KiB`) free** |
+| **Host tests / Clippy / `mcu-lite`** | `tona-core`: **`13/13`** unit tests (incl. black-key legends → engine params, save v2→v3 compatibility) + `heap_audit` (`344.26 KiB` est. embedded peak), `0` clippy warnings (`-D warnings`), `mcu-lite` check clean |
+| **6 s `"Monkey Business"` (`fm1-live`)** | **`starved: 0`** · **`steady: 1.44x` real time** · `263,424` frames |
+| **6 s Audio QA (`check_audio.py`)** | **`AUDIO QA: PASS`** · RMS `-21.88 / -22.37 dBFS` (`-22.12 dBFS` avg) · Peak **`-5.22 dBFS`** · DC **`0.00001`** · Stereo diff `-32.58 dBFS` (`0.02349`) |
+| **20 s interactive torture (`fm1-live`)** | Every page + black-key legends (OP2 ratio, PIT tune/glide, MONO/POLY, GLO), live FM notes with glide, Mixer/Perform/Session/LFO/ENV while playing: **`starved: 0`** · **`steady: 1.76x`** · `881,152` frames · **`AUDIO QA: PASS`** (Peak `-3.61 dBFS`, RMS `-21.90 dBFS`, DC `0.00002`, Stereo diff `-32.15 dBFS`) |
 | **Strict HW audit (`FM1_STRICT=1`, 2.2 s)** | Exit `0` · `0` misaligned accesses · `0` traps · `0` panics |
 | **Real-size UI check** | All 20 screens + shortcut overlay rendered at native 240×240 (`cargo run -p tona-core --release --example screens`) and checked at device scale; readable text is ≥ 2× font (≥ 14 px ≈ 2.2 mm) |
 | **Black keys in `fm1-live`** | `SEQ` → black key 5 (FM track) → `EDIT` → `OP2` → `KNOB1` shows `RATIO 5X`; `MONO` key → `MONO LEGATO`, key LEDs light the active page + mode |

@@ -15,7 +15,7 @@ std = ["tonband/std"]
 mcu-lite = ["tonband/mcu-lite"]
 
 [dependencies]
-tonband = { version = "0.2.2", default-features = false, features = ["embedded-dsp", "super-nodes"] }
+tonband = { workspace = true, features = ["embedded-dsp", "super-nodes"] }
 libm = "0.2"
 spin = { version = "0.12.3", default-features = false, features = ["mutex", "spin_mutex"] }
 hashbrown = { version = "0.17", default-features = false, features = ["inline-more", "default-hasher"] }

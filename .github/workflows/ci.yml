@@ -1,0 +1,199 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  host-checks:
+    name: Host tests & lints
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --locked -p tona-core --all-targets -- -D warnings
+
+      - name: Unit tests & heap audit
+        run: cargo test --locked -p tona-core --release
+
+      - name: Check mcu-lite feature
+        run: cargo check --locked -p tona-core --features mcu-lite
+
+  firmware:
+    name: Build FM-1 firmware
+    runs-on: ubuntu-24.04
+    env:
+      RUST_TAG: pi32v2-1.100.1-1
+      RUST_TOOLS_SHA256: 1145344220bcac252a201610f1179e64f4dd6457ae2abb9c0da7ac9e1b7b5cf7
+      LLVM_TAG: pi32v2-23.1.8-1
+      LLVM_TOOLS_SHA256: 8d013f7bd8491f7328cb08789554fac22fdd7e6a43b58513aa7281c6c7c9e198
+      FM1_RUST_SHA: 475133ca25727eab1d5dfcb29f5a4d430481a044
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - name: Check out fm1-tona
+        uses: actions/checkout@v4
+        with:
+          path: fm1-tona
+          persist-credentials: false
+
+      - name: Check out fm1-rust
+        uses: actions/checkout@v4
+        with:
+          repository: fm1-rust/fm1-rust
+          ref: ${{ env.FM1_RUST_SHA }}
+          path: fm1-rust
+          persist-credentials: false
+
+      - name: Install host Rust toolchain for fm1-cli
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+
+      - name: Cache pi32v2 toolchain archives
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/pi32v2-rust.tar.xz
+            ${{ runner.temp }}/pi32v2-llvm.tar.xz
+          key: pi32v2-linux-x64-${{ env.RUST_TOOLS_SHA256 }}-${{ env.LLVM_TOOLS_SHA256 }}
+
+      - name: Install pi32v2 Rust compiler and LLVM tools
+        working-directory: ${{ runner.temp }}
+        run: |
+          if [[ ! -f pi32v2-rust.tar.xz ]]; then
+            asset="pi32v2-rust-${RUST_TAG#pi32v2-}-linux-x64.tar.xz"
+            curl -fsSL --retry 3 -o pi32v2-rust.tar.xz \
+              "https://github.com/tidelands/pi32v2-rust/releases/download/$RUST_TAG/$asset"
+          fi
+          if [[ ! -f pi32v2-llvm.tar.xz ]]; then
+            asset="pi32v2-llvm-${LLVM_TAG#pi32v2-}-linux-x64.tar.xz"
+            curl -fsSL --retry 3 -o pi32v2-llvm.tar.xz \
+              "https://github.com/tidelands/pi32v2-llvm/releases/download/$LLVM_TAG/$asset"
+          fi
+          echo "$RUST_TOOLS_SHA256  pi32v2-rust.tar.xz" | sha256sum --check
+          echo "$LLVM_TOOLS_SHA256  pi32v2-llvm.tar.xz" | sha256sum --check
+          mkdir -p pi32v2-rustc pi32v2-llvm
+          tar -xf pi32v2-rust.tar.xz --strip-components=1 -C pi32v2-rustc
+          tar -xf pi32v2-llvm.tar.xz --strip-components=1 -C pi32v2-llvm
+          pi32v2-rustc/bin/rustc -vV
+
+      - name: Cache fm1-cli binary
+        id: fm1-cli-cache
+        uses: actions/cache@v4
+        with:
+          path: fm1-rust/target/release/fm1
+          key: fm1-cli-${{ runner.os }}-${{ env.FM1_RUST_SHA }}-${{ env.RUSTUP_TOOLCHAIN }}
+
+      - name: Build fm1-cli
+        if: steps.fm1-cli-cache.outputs.cache-hit != 'true'
+        working-directory: fm1-rust
+        run: cargo build --locked -p fm1-cli --no-default-features --release
+
+      - name: Cache Cargo registry, git deps, and firmware target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            fm1-tona/target/pi32v2-none/
+          key: fm1-tona-fw-${{ runner.os }}-${{ env.RUST_TOOLS_SHA256 }}-${{ env.LLVM_TOOLS_SHA256 }}-${{ hashFiles('fm1-tona/Cargo.lock') }}
+          restore-keys: |
+            fm1-tona-fw-${{ runner.os }}-${{ env.RUST_TOOLS_SHA256 }}-${{ env.LLVM_TOOLS_SHA256 }}-
+
+      - name: Build fm1-tona firmware (flash-storage)
+        working-directory: fm1-tona
+        env:
+          FM1_RUST: ${{ github.workspace }}/fm1-rust
+          RUSTC: ${{ runner.temp }}/pi32v2-rustc/bin/rustc
+          PI32V2_BIN: ${{ runner.temp }}/pi32v2-llvm/bin
+          FM1_CLI: ${{ github.workspace }}/fm1-rust/target/release/fm1
+        run: |
+          ./scripts/build-fm1.sh flash-storage
+          {
+            echo "### Firmware Size"
+            echo '```'
+            "$PI32V2_BIN/llvm-size" target/firmware/fm1-tona.elf
+            ls -lh target/firmware/fm1-tona.fwsc target/firmware/fm1-tona.bin target/firmware/fm1-tona_xip.bin
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fm1-tona-firmware
+          path: |
+            fm1-tona/target/firmware/fm1-tona.fwsc
+            fm1-tona/target/firmware/fm1-tona.bin
+            fm1-tona/target/firmware/fm1-tona_xip.bin
+            fm1-tona/target/firmware/fm1-tona.elf
+          if-no-files-found: error
+
+  emulator-qa:
+    name: Emulator QA & Audio Check
+    needs: firmware
+    runs-on: ubuntu-24.04
+    env:
+      FM1_EMU_VERSION: v0.6.1
+      FM1_EMU_ARCHIVE: fm1-emu-0.6.1-linux-x86_64.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download firmware artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fm1-tona-firmware
+          path: target/firmware
+
+      - name: Install runtime library for fm1-live
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libasound2t64
+
+      - name: Cache fm1-emu release archive
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/${{ env.FM1_EMU_ARCHIVE }}
+          key: fm1-emu-${{ env.FM1_EMU_VERSION }}-linux-x86_64
+
+      - name: Download and extract fm1-live
+        id: emu
+        working-directory: ${{ runner.temp }}
+        run: |
+          if [[ ! -f "$FM1_EMU_ARCHIVE" ]]; then
+            curl -fsSL --retry 3 -o "$FM1_EMU_ARCHIVE" \
+              "https://github.com/joakimeriksson/fm1-emu/releases/download/$FM1_EMU_VERSION/$FM1_EMU_ARCHIVE"
+          fi
+          mkdir -p fm1-emu-bin
+          tar -xf "$FM1_EMU_ARCHIVE" -C fm1-emu-bin
+          FM1_LIVE="$(find "$RUNNER_TEMP/fm1-emu-bin" -type f -name fm1-live -perm -u+x | head -n 1)"
+          if [[ -z "$FM1_LIVE" ]]; then
+            echo "ERROR: fm1-live not found inside $FM1_EMU_ARCHIVE" >&2
+            find "$RUNNER_TEMP/fm1-emu-bin" -maxdepth 4 >&2
+            exit 1
+          fi
+          echo "fm1_live=$FM1_LIVE" >> "$GITHUB_OUTPUT"
+          "$FM1_LIVE" --version || true
+
+      - name: Run headless emulator QA suite
+        env:
+          FM1_LIVE: ${{ steps.emu.outputs.fm1_live }}
+        run: ./tests/emulator_qa.sh

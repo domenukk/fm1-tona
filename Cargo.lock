@@ -312,6 +312,7 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 [[package]]
 name = "fm1"
 version = "0.3.0-pre"
+source = "git+https://github.com/fm1-rust/fm1-rust?rev=475133ca25727eab1d5dfcb29f5a4d430481a044#475133ca25727eab1d5dfcb29f5a4d430481a044"
 dependencies = [
  "critical-section",
  "embedded-hal",
@@ -324,6 +325,7 @@ dependencies = [
 [[package]]
 name = "fm1-audio"
 version = "0.3.0-pre"
+source = "git+https://github.com/fm1-rust/fm1-rust?rev=475133ca25727eab1d5dfcb29f5a4d430481a044#475133ca25727eab1d5dfcb29f5a4d430481a044"
 dependencies = [
  "fm1",
 ]
@@ -331,6 +333,7 @@ dependencies = [
 [[package]]
 name = "fm1-controls"
 version = "0.3.0-pre"
+source = "git+https://github.com/fm1-rust/fm1-rust?rev=475133ca25727eab1d5dfcb29f5a4d430481a044#475133ca25727eab1d5dfcb29f5a4d430481a044"
 dependencies = [
  "critical-section",
  "fm1",
@@ -340,6 +343,7 @@ dependencies = [
 [[package]]
 name = "fm1-rticx"
 version = "0.3.0-pre"
+source = "git+https://github.com/fm1-rust/fm1-rust?rev=475133ca25727eab1d5dfcb29f5a4d430481a044#475133ca25727eab1d5dfcb29f5a4d430481a044"
 dependencies = [
  "critical-section",
  "fm1",
@@ -791,6 +795,7 @@ dependencies = [
 [[package]]
 name = "rticx-pi32v2"
 version = "0.3.0"
+source = "git+https://github.com/fm1-rust/fm1-rust?rev=475133ca25727eab1d5dfcb29f5a4d430481a044#475133ca25727eab1d5dfcb29f5a4d430481a044"
 dependencies = [
  "cc",
  "critical-section",
@@ -803,6 +808,7 @@ dependencies = [
 [[package]]
 name = "rticx-pi32v2-macro"
 version = "0.3.0"
+source = "git+https://github.com/fm1-rust/fm1-rust?rev=475133ca25727eab1d5dfcb29f5a4d430481a044#475133ca25727eab1d5dfcb29f5a4d430481a044"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1153,6 +1159,7 @@ dependencies = [
 [[package]]
 name = "tonband"
 version = "0.2.2"
+source = "git+https://github.com/domenukk/tona?branch=main#f6eb03b965723be3a933d013614c81838430f738"
 dependencies = [
  "base64",
  "bytemuck",
@@ -1181,8 +1188,7 @@ dependencies = [
 [[package]]
 name = "tonband-macros"
 version = "0.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "928ae2770f667aa36482b761564cda35d173151e4d0186a187f609f31a30801a"
+source = "git+https://github.com/domenukk/tona?branch=main#f6eb03b965723be3a933d013614c81838430f738"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -1423,6 +1429,7 @@ dependencies = [
 [[package]]
 name = "wl82-hal"
 version = "0.1.0"
+source = "git+https://github.com/fm1-rust/fm1-rust?rev=475133ca25727eab1d5dfcb29f5a4d430481a044#475133ca25727eab1d5dfcb29f5a4d430481a044"
 dependencies = [
  "wl82-pac",
 ]
@@ -1430,6 +1437,7 @@ dependencies = [
 [[package]]
 name = "wl82-pac"
 version = "0.3.0"
+source = "git+https://github.com/fm1-rust/fm1-rust?rev=475133ca25727eab1d5dfcb29f5a4d430481a044#475133ca25727eab1d5dfcb29f5a4d430481a044"
 dependencies = [
  "vcell",
 ]
